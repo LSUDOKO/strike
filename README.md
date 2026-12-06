@@ -9,6 +9,8 @@ end of the hour be above the price at the start?* Each market trades on the
 [Predict pm-AMM](https://github.com/sparkfun-labs/pm-amm) and is resolved on-chain by the Strike program
 from a signed Pyth price. No person picks the strike, the closing price or the result.
 
+**Live on devnet: [strike-phi-sooty.vercel.app](https://strike-phi-sooty.vercel.app)**
+
 > Built for the Solana Perps and Prediction Markets hackathon (December 2026). Running on devnet; every
 > claim below links to code or a devnet transaction in [JUDGES.md](JUDGES.md).
 
@@ -46,6 +48,14 @@ published at exactly `:00:00`.
 The pool starts at 50% but the strike is the price at `t0`. A round opened at 10:50 would let its opener
 buy the side the price had already moved toward, out of the treasury's seed. `open_round` therefore
 fails with `OpenWindowClosed` more than 120 s after `t0`; a missed hour is skipped.
+
+## Fair value
+
+Next to the pool's price the app shows a model price: for a price that moves as a driftless lognormal
+walk, P(Up) = Φ(ln(S/K) / (σ·√τ)), with S the Pyth price now, K the strike, τ the time left and σ the
+hourly volatility of the last eight hours of Pyth prices. Every pool opens at 50%, so the gap between
+the two tells a trader which side is cheap, and arbitrage of that gap is what moves the pool to the
+right price.
 
 ## Hedging a perp
 
