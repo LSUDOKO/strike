@@ -1,0 +1,86 @@
+"use client";
+import { useState } from "react";
+import { useBoard, useNow, usePrices } from "@/lib/hooks";
+import { countdown, formatPrice, hourUtc, timeUtc } from "@/lib/format";
+import { HourDial } from "./hour-dial";
+import { RoundList } from "./round-list";
+import { TradePanel } from "./trade-panel";
+
+export function TradeBoard() {
+  const { data: board, error } = useBoard();
+  const { data: prices } = usePrices();
+  const now = useNow();
+  const [symbol, setSymbol] = useState("SOL");
+
+  if (!board || now === 0) return <p className="py-24 text-muted">{error ?? "Loading rounds from devnet…"}</p>;
+
+  const rounds = board.rounds.filter((r) => r.symbol === symbol);
+  const live = rounds.find((r) => r.t0 <= now && now < r.endTs);
+  const ending = rounds.find((r) => r.status === "open" && now >= r.endTs);
+  const finished = rounds.filter((r) => r.status !== "open");
+  const nextHour = (Math.floor(now / board.roundSecs) + 1) * board.roundSecs;
+  const price = prices?.[symbol]?.price ?? null;
+
+  return (
+    <>
+      <div role="tablist" aria-label="Asset" className="mt-6 grid grid-cols-3 gap-2 sm:max-w-xl">
+        {board.assets.map((a) => {
+          const r = board.rounds.find((x) => x.symbol === a.symbol && x.t0 <= now && now < x.endTs);
+          const on = a.symbol === symbol;
+          return (
+            <button
+              key={a.symbol}
+              role="tab"
+              aria-selected={on}
+              onClick={() => setSymbol(a.symbol)}
+              className={`rounded-2xl px-4 py-3 text-left transition-colors ${on ? "bg-ink text-paper" : "bg-card text-ink hover:bg-line/60"}`}
+            >
+              <span className="wide block text-xl font-black">{a.symbol}</span>
+              <span className={`block text-sm ${on ? "text-paper/70" : "text-muted"}`}>
+                {prices?.[a.symbol] ? formatPrice(prices[a.symbol].price) : "…"}
+                {r?.pUp != null && ` / Up ${Math.round(r.pUp * 100)}%`}
+              </span>
+            </button>
+          );
+        })}
+      </div>
+
+      {live ? (
+        <div className="mt-10 grid items-start gap-10 md:grid-cols-[1fr_380px]">
+          <div>
+            <h1 className="semiwide max-w-xl text-[clamp(1.6rem,3.4vw,2.4rem)] leading-tight font-extrabold">
+              Will {symbol} close above {formatPrice(live.strike)} at {hourUtc(live.endTs)}?
+            </h1>
+            <div className="mt-8">
+              <HourDial progress={(now - live.t0) / (live.endTs - live.t0)} price={price} strike={live.strike} symbol={symbol} />
+            </div>
+            <p className="mx-auto mt-6 max-w-md text-center text-[15px] leading-relaxed text-muted">
+              Trading closes in <strong className="text-ink">{countdown(live.endTs - now)}</strong>. The strike is the first Pyth price
+              published at or after {hourUtc(live.t0)} (it landed at {timeUtc(live.strikePublishTime)}). The close is the first one at or after{" "}
+              {hourUtc(live.endTs)}, read on-chain by anyone who settles the round.
+            </p>
+          </div>
+          <TradePanel round={live} collateralMint={board.collateralMint} tradable={live.endTs - now > 5} />
+        </div>
+      ) : (
+        <div className="mt-12 max-w-xl">
+          <h1 className="semiwide text-[clamp(1.6rem,3.4vw,2.4rem)] leading-tight font-extrabold">
+            {ending ? `${symbol}'s ${hourUtc(ending.t0)} round is settling` : `No ${symbol} round is open right now`}
+          </h1>
+          <p className="mt-4 text-[17px] leading-relaxed text-muted">
+            {ending
+              ? `Waiting for the first Pyth price at or after ${hourUtc(ending.endTs)}. Anyone can settle the round once it is published; the keeper usually does within a minute.`
+              : `Rounds open in the first two minutes of each hour. The next ${symbol} round opens at ${hourUtc(nextHour)}, in ${countdown(nextHour - now)}.`}
+          </p>
+        </div>
+      )}
+
+      <section className="mt-16">
+        <h2 className="semiwide text-xl font-extrabold">Earlier {symbol} rounds</h2>
+        <div className="mt-4">
+          <RoundList rounds={finished.slice(0, 8)} />
+        </div>
+      </section>
+    </>
+  );
+}
