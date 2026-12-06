@@ -1,0 +1,46 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  program:
+    name: Program (build + LiteSVM tests)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Rust toolchain from rust-toolchain.toml
+        run: rustup show active-toolchain || rustup toolchain install
+      - uses: Swatinem/rust-cache@v2
+      - name: Install Solana CLI
+        run: |
+          sh -c "$(curl -sSfL https://release.anza.xyz/v4.0.2/install)"
+          echo "$HOME/.local/share/solana/install/active_release/bin" >> "$GITHUB_PATH"
+      - name: Build program (SBPF v3)
+        run: cargo build-sbf --manifest-path programs/strike/Cargo.toml --arch v3 --sbf-out-dir target/deploy
+      - name: Test
+        run: cargo test -p strike
+
+  typescript:
+    name: SDK, keeper and app
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm -F @strike/sdk build
+      - run: pnpm -F @strike/sdk test
+      - run: pnpm -F @strike/keeper lint
+      - run: pnpm -F @strike/keeper test
+      - run: pnpm -F @strike/app lint
+      - run: pnpm -F @strike/app build
