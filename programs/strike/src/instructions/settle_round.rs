@@ -5,19 +5,22 @@ use pyth_solana_receiver_sdk::price_update::PriceUpdateV2;
 
 use crate::constants::*;
 use crate::error::StrikeError;
-use crate::oracle::{compare_prices, first_price_at_or_after};
+use crate::oracle::{compare_prices, first_price_at_or_after, moved_beyond};
 use crate::pm_amm::{self, program::PmAmm, types::Side};
 use crate::state::*;
 
 /// Permissionless: anyone may settle a finished round. The outcome follows from the price rule alone.
+/// `kind` must be the round's kind: it is part of the round's address, so a round cannot be settled
+/// under the other kind's rule.
 #[derive(Accounts)]
+#[instruction(kind: u8)]
 pub struct SettleRound<'info> {
     #[account(seeds = [CONFIG_SEED], bump = config.bump)]
     pub config: Box<Account<'info, Config>>,
 
     #[account(
         mut,
-        seeds = [ROUND_SEED, round.feed_id.as_ref(), &round.t0.to_le_bytes(), round_len_seed(round.end_ts - round.t0)],
+        seeds = [ROUND_SEED, round.feed_id.as_ref(), &round.t0.to_le_bytes(), round_len_seed(round.end_ts - round.t0), round_kind_seed(kind)],
         bump = round.bump,
         has_one = pm_market @ StrikeError::WrongMarket,
     )]
@@ -48,14 +51,18 @@ pub struct RoundSettled {
     pub settle_publish_time: i64,
 }
 
-pub fn handle_settle_round(ctx: Context<SettleRound>) -> Result<()> {
+pub fn handle_settle_round(ctx: Context<SettleRound>, kind: u8) -> Result<()> {
     let round = &ctx.accounts.round;
     require!(round.status == STATUS_OPEN, StrikeError::AlreadySettled);
     require!(Clock::get()?.unix_timestamp >= round.end_ts, StrikeError::RoundNotEnded);
 
     let settle = first_price_at_or_after(&ctx.accounts.price_update, &round.feed_id, round.end_ts)?;
-    // A tie resolves DOWN: UP needs the price strictly above the strike.
-    let up = compare_prices(settle.price, settle.expo, round.strike_price, round.strike_expo)? == Ordering::Greater;
+    // Directional: a tie resolves DOWN. Volatility: YES only strictly beyond the band.
+    let up = if kind == KIND_VOLATILITY {
+        moved_beyond(settle.price, settle.expo, round.strike_price, round.strike_expo, VOL_BAND_BPS)?
+    } else {
+        compare_prices(settle.price, settle.expo, round.strike_price, round.strike_expo)? == Ordering::Greater
+    };
 
     let treasury_seeds: &[&[u8]] = &[TREASURY_SEED, &[ctx.accounts.config.treasury_bump]];
     pm_amm::cpi::resolve_market(

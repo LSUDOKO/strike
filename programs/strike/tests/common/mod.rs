@@ -312,7 +312,7 @@ impl Harness {
         let pm = pm_accounts_salted(&feed_id, t0, salt);
         Instruction::new_with_bytes(
             strike::id(),
-            &strike::instruction::OpenRound { t0, salt, round_secs: ROUND_SECS }.data(),
+            &strike::instruction::OpenRound { t0, salt, round_secs: ROUND_SECS, kind: strike::KIND_DIRECTION }.data(),
             strike::accounts::OpenRound {
                 payer: *payer,
                 config: self.config,
@@ -321,6 +321,7 @@ impl Harness {
                 price_update,
                 short_series: None,
                 spot_update: None,
+                vol_series: None,
                 treasury: self.treasury,
                 treasury_usdc: self.treasury_usdc,
                 collateral_mint: self.usdc_mint,
@@ -355,7 +356,7 @@ impl Harness {
     pub fn settle_round_ix(&self, feed_id: [u8; 32], t0: i64, price_update: Pubkey) -> Instruction {
         Instruction::new_with_bytes(
             strike::id(),
-            &strike::instruction::SettleRound {}.data(),
+            &strike::instruction::SettleRound { kind: strike::KIND_DIRECTION }.data(),
             strike::accounts::SettleRound {
                 config: self.config,
                 round: round_pda(&feed_id, t0),
@@ -475,7 +476,7 @@ impl Harness {
             create_ata_idempotent_ix(payer, &self.treasury, &pm.no_mint),
             Instruction::new_with_bytes(
                 strike::id(),
-                &strike::instruction::RecycleRound {}.data(),
+                &strike::instruction::RecycleRound { kind: strike::KIND_DIRECTION }.data(),
                 strike::accounts::RecycleRound {
                     config: self.config,
                     round: round_pda(&feed_id, t0),

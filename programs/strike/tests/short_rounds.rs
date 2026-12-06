@@ -43,7 +43,7 @@ fn open_short(h: &mut Harness, t0: i64, now: i64, with_marker: bool) -> litesvm:
     let update = h.write_price_update(SOL_FEED, 15_000_000_000, -8, t0, t0 - 1, true);
     let (keeper, _) = h.new_user(0);
     let mut ix = h.open_round_ix_salted(&keeper.pubkey(), SOL_FEED, t0, update, SALT);
-    ix.data = strike::instruction::OpenRound { t0, salt: SALT, round_secs: SHORT }.data();
+    ix.data = strike::instruction::OpenRound { t0, salt: SALT, round_secs: SHORT, kind: strike::KIND_DIRECTION }.data();
     let hourly = round_pda(&SOL_FEED, t0);
     for a in ix.accounts.iter_mut() {
         if a.pubkey == hourly {

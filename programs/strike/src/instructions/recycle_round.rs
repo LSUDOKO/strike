@@ -14,13 +14,14 @@ use crate::state::*;
 /// creates them (idempotently) earlier in the same transaction, and pm-AMM closes them back to
 /// the treasury once they are empty.
 #[derive(Accounts)]
+#[instruction(kind: u8)]
 pub struct RecycleRound<'info> {
     #[account(seeds = [CONFIG_SEED], bump = config.bump, has_one = collateral_mint)]
     pub config: Box<Account<'info, Config>>,
 
     #[account(
         mut,
-        seeds = [ROUND_SEED, round.feed_id.as_ref(), &round.t0.to_le_bytes(), round_len_seed(round.end_ts - round.t0)],
+        seeds = [ROUND_SEED, round.feed_id.as_ref(), &round.t0.to_le_bytes(), round_len_seed(round.end_ts - round.t0), round_kind_seed(kind)],
         bump = round.bump,
         has_one = pm_market @ StrikeError::WrongMarket,
     )]
@@ -65,7 +66,8 @@ pub struct RoundRecycled {
     pub returned_usdc: u64,
 }
 
-pub fn handle_recycle_round(ctx: Context<RecycleRound>) -> Result<()> {
+/// `kind` only locates the round; recycling is the same for both kinds.
+pub fn handle_recycle_round(ctx: Context<RecycleRound>, _kind: u8) -> Result<()> {
     match ctx.accounts.round.status {
         STATUS_SETTLED => {}
         STATUS_RECYCLED => return err!(StrikeError::AlreadyRecycled),

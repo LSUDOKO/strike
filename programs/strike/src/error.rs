@@ -42,4 +42,6 @@ pub enum StrikeError {
     SpotTooOld,
     #[msg("This round length is not enabled for the asset")]
     RoundLengthNotAllowed,
+    #[msg("Volatility rounds need the admin's marker and the regular length")]
+    KindNotAllowed,
 }

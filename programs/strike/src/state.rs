@@ -35,6 +35,15 @@ pub struct ShortSeries {
     pub bump: u8,
 }
 
+/// Marks an asset as open for hourly volatility rounds, at `["vol", feed_id]`. Admin-created, like
+/// ShortSeries, because each round costs the treasury rent and seed.
+#[account]
+#[derive(InitSpace)]
+pub struct VolSeries {
+    pub feed_id: [u8; 32],
+    pub bump: u8,
+}
+
 pub const OUTCOME_OPEN: u8 = 0;
 pub const OUTCOME_UP: u8 = 1;
 pub const OUTCOME_DOWN: u8 = 2;

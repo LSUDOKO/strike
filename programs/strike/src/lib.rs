@@ -37,8 +37,8 @@ pub mod strike {
         instructions::set_asset_active::handle_set_asset_active(ctx, active)
     }
 
-    pub fn open_round(ctx: Context<OpenRound>, t0: i64, salt: u64, round_secs: i64) -> Result<()> {
-        instructions::open_round::handle_open_round(ctx, t0, salt, round_secs)
+    pub fn open_round(ctx: Context<OpenRound>, t0: i64, salt: u64, round_secs: i64, kind: u8) -> Result<()> {
+        instructions::open_round::handle_open_round(ctx, t0, salt, round_secs, kind)
     }
 
     pub fn enable_short_rounds(ctx: Context<EnableShortRounds>) -> Result<()> {
@@ -49,12 +49,20 @@ pub mod strike {
         instructions::short_rounds::handle_disable_short_rounds(ctx)
     }
 
-    pub fn settle_round(ctx: Context<SettleRound>) -> Result<()> {
-        instructions::settle_round::handle_settle_round(ctx)
+    pub fn enable_vol_rounds(ctx: Context<EnableVolRounds>) -> Result<()> {
+        instructions::short_rounds::handle_enable_vol_rounds(ctx)
     }
 
-    pub fn recycle_round(ctx: Context<RecycleRound>) -> Result<()> {
-        instructions::recycle_round::handle_recycle_round(ctx)
+    pub fn disable_vol_rounds(ctx: Context<DisableVolRounds>) -> Result<()> {
+        instructions::short_rounds::handle_disable_vol_rounds(ctx)
+    }
+
+    pub fn settle_round(ctx: Context<SettleRound>, kind: u8) -> Result<()> {
+        instructions::settle_round::handle_settle_round(ctx, kind)
+    }
+
+    pub fn recycle_round(ctx: Context<RecycleRound>, kind: u8) -> Result<()> {
+        instructions::recycle_round::handle_recycle_round(ctx, kind)
     }
 
     pub fn withdraw_treasury(ctx: Context<WithdrawTreasury>, amount: u64) -> Result<()> {

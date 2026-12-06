@@ -13,7 +13,7 @@ use crate::state::*;
 const MAX_SPOT_AGE_SECS: i64 = 30;
 
 #[derive(Accounts)]
-#[instruction(t0: i64, salt: u64, round_secs: i64)]
+#[instruction(t0: i64, salt: u64, round_secs: i64, kind: u8)]
 pub struct OpenRound<'info> {
     /// Anyone can open a round; they pay only for the Round account.
     #[account(mut)]
@@ -29,7 +29,7 @@ pub struct OpenRound<'info> {
         init,
         payer = payer,
         space = 8 + Round::INIT_SPACE,
-        seeds = [ROUND_SEED, asset.feed_id.as_ref(), &t0.to_le_bytes(), round_len_seed(round_secs)],
+        seeds = [ROUND_SEED, asset.feed_id.as_ref(), &t0.to_le_bytes(), round_len_seed(round_secs), round_kind_seed(kind)],
         bump,
     )]
     pub round: Box<Account<'info, Round>>,
@@ -44,6 +44,10 @@ pub struct OpenRound<'info> {
     /// Optional recent price of the same feed. With it the pool opens at the fair price instead of
     /// 50%, so the first trader cannot take the move since `t0` from the treasury.
     pub spot_update: Option<Box<Account<'info, PriceUpdateV2>>>,
+
+    /// Present only for a volatility round, which the admin must have enabled for this asset.
+    #[account(seeds = [VOL_SEED, asset.feed_id.as_ref()], bump = vol_series.bump)]
+    pub vol_series: Option<Account<'info, VolSeries>>,
 
     #[account(mut, seeds = [TREASURY_SEED], bump = config.treasury_bump)]
     pub treasury: SystemAccount<'info>,
@@ -94,7 +98,7 @@ pub struct RoundOpened {
     pub strike_publish_time: i64,
 }
 
-pub fn handle_open_round(ctx: Context<OpenRound>, t0: i64, salt: u64, round_secs: i64) -> Result<()> {
+pub fn handle_open_round(ctx: Context<OpenRound>, t0: i64, salt: u64, round_secs: i64, kind: u8) -> Result<()> {
     let config = &ctx.accounts.config;
     let asset = &ctx.accounts.asset;
     let now = Clock::get()?.unix_timestamp;
@@ -103,6 +107,11 @@ pub fn handle_open_round(ctx: Context<OpenRound>, t0: i64, salt: u64, round_secs
     let short = round_secs == SHORT_ROUND_SECS && ctx.accounts.short_series.is_some();
     require!(round_secs == config.round_secs || short, StrikeError::RoundLengthNotAllowed);
     require!(t0 % round_secs == 0, StrikeError::UnalignedT0);
+    let vol = kind == KIND_VOLATILITY;
+    require!(
+        kind == KIND_DIRECTION || (vol && round_secs == config.round_secs && ctx.accounts.vol_series.is_some()),
+        StrikeError::KindNotAllowed
+    );
     require!(now >= t0, StrikeError::RoundNotStarted);
     require!(now - t0 <= MAX_OPEN_DELAY_SECS, StrikeError::OpenWindowClosed);
     let end_ts = t0 + round_secs;
@@ -111,7 +120,9 @@ pub fn handle_open_round(ctx: Context<OpenRound>, t0: i64, salt: u64, round_secs
     let strike = first_price_at_or_after(&ctx.accounts.price_update, &asset.feed_id, t0)?;
     let market_id = market_id_for(&asset.feed_id, t0, salt);
 
+    // A volatility round opens at 50% (see VOL_BAND_BPS); the spot price moves only directional pools.
     let initial_price_bps = match &ctx.accounts.spot_update {
+        _ if vol => 5_000,
         None => 5_000,
         Some(spot) => {
             let msg = &spot.price_message;
@@ -148,7 +159,7 @@ pub fn handle_open_round(ctx: Context<OpenRound>, t0: i64, salt: u64, round_secs
         ),
         market_id,
         end_ts,
-        market_name(&asset.symbol, t0),
+        market_name(&asset.symbol, t0, vol),
         initial_price_bps,
     )?;
 
@@ -201,12 +212,13 @@ pub fn handle_open_round(ctx: Context<OpenRound>, t0: i64, salt: u64, round_secs
 }
 
 /// "SOL Up/Down 2026-12-06 14:00 UTC".
-pub fn market_name(symbol: &[u8; 8], t0: i64) -> String {
+pub fn market_name(symbol: &[u8; 8], t0: i64, vol: bool) -> String {
     let sym_len = symbol.iter().position(|&b| b == 0).unwrap_or(8);
     let sym = core::str::from_utf8(&symbol[..sym_len]).unwrap_or("?");
     let (y, m, d) = civil_from_days(t0.div_euclid(86_400));
     let secs = t0.rem_euclid(86_400);
-    format!("{sym} Up/Down {y:04}-{m:02}-{d:02} {:02}:{:02} UTC", secs / 3600, secs % 3600 / 60)
+    let what = if vol { "Move" } else { "Up/Down" };
+    format!("{sym} {what} {y:04}-{m:02}-{d:02} {:02}:{:02} UTC", secs / 3600, secs % 3600 / 60)
 }
 
 /// Days since 1970-01-01 to (year, month, day). Howard Hinnant's algorithm.
@@ -230,8 +242,9 @@ mod tests {
     fn names_round_in_utc() {
         let mut sym = [0u8; 8];
         sym[..3].copy_from_slice(b"SOL");
-        assert_eq!(market_name(&sym, 1_796_576_400), "SOL Up/Down 2026-12-06 17:00 UTC");
-        assert_eq!(market_name(&sym, 0), "SOL Up/Down 1970-01-01 00:00 UTC");
-        assert_eq!(market_name(&sym, 951_782_400), "SOL Up/Down 2000-02-29 00:00 UTC");
+        assert_eq!(market_name(&sym, 1_796_576_400, false), "SOL Up/Down 2026-12-06 17:00 UTC");
+        assert_eq!(market_name(&sym, 0, false), "SOL Up/Down 1970-01-01 00:00 UTC");
+        assert_eq!(market_name(&sym, 951_782_400, false), "SOL Up/Down 2000-02-29 00:00 UTC");
+        assert_eq!(market_name(&sym, 1_796_576_400, true), "SOL Move 2026-12-06 17:00 UTC");
     }
 }

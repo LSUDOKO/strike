@@ -55,6 +55,18 @@ pub fn open_price_bps(spot: i64, spot_expo: i32, strike: i64, strike_expo: i32) 
     (5_000 + move_ppm * 3_989 / OPEN_VOL_PPM).clamp(OPEN_BPS_MIN, OPEN_BPS_MAX) as u16
 }
 
+/// True if `close` is more than `band_bps` basis points away from `strike`, either way. Exact: both
+/// prices are scaled to the smaller exponent. Exactly on the band is not beyond it.
+pub fn moved_beyond(close: i64, close_expo: i32, strike: i64, strike_expo: i32, band_bps: i128) -> Result<bool> {
+    let scale = |v: i64, by: i32| -> Option<i128> { 10i128.checked_pow(by as u32)?.checked_mul(v as i128) };
+    let lo = close_expo.min(strike_expo);
+    let c = scale(close, close_expo - lo).ok_or(StrikeError::PriceOverflow)?;
+    let k = scale(strike, strike_expo - lo).ok_or(StrikeError::PriceOverflow)?;
+    let lhs = (c - k).abs().checked_mul(10_000).ok_or(StrikeError::PriceOverflow)?;
+    let rhs = k.abs().checked_mul(band_bps).ok_or(StrikeError::PriceOverflow)?;
+    Ok(lhs > rhs)
+}
+
 /// Compares `a * 10^a_expo` with `b * 10^b_expo` exactly.
 pub fn compare_prices(a: i64, a_expo: i32, b: i64, b_expo: i32) -> Result<Ordering> {
     let scale = |v: i64, by: i32| -> Option<i128> { 10i128.checked_pow(by as u32)?.checked_mul(v as i128) };
@@ -131,6 +143,16 @@ mod tests {
         assert_eq!(market_id_for(&sol, 1_796_576_400, 0), MARKET_ID_VECTOR);
         assert_ne!(market_id_for(&sol, 1_796_576_400, 0), market_id_for(&sol, 1_796_580_000, 0));
         assert_ne!(market_id_for(&sol, 1_796_576_400, 0), market_id_for(&sol, 1_796_576_400, 1));
+    }
+
+    #[test]
+    fn moved_beyond_is_symmetric_and_strict() {
+        // strike 150.00, band 0.40% = 0.60
+        assert!(!moved_beyond(15_060, -2, 15_000, -2, 40).unwrap()); // exactly on the band
+        assert!(moved_beyond(15_061, -2, 15_000, -2, 40).unwrap());
+        assert!(moved_beyond(14_939, -2, 15_000, -2, 40).unwrap());
+        assert!(!moved_beyond(14_940, -2, 15_000, -2, 40).unwrap());
+        assert!(moved_beyond(150_610, -3, 15_000, -2, 40).unwrap()); // mixed exponents
     }
 
     #[test]
