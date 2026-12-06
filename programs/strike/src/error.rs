@@ -26,4 +26,10 @@ pub enum StrikeError {
     RoundNotStarted,
     #[msg("Too little time left in the round to open it")]
     RoundTooLate,
+    #[msg("Round has not ended yet")]
+    RoundNotEnded,
+    #[msg("Round is already settled")]
+    AlreadySettled,
+    #[msg("pm-AMM market does not belong to this round")]
+    WrongMarket,
 }

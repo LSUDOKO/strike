@@ -41,6 +41,10 @@ pub mod strike {
         instructions::open_round::handle_open_round(ctx, t0)
     }
 
+    pub fn settle_round(ctx: Context<SettleRound>) -> Result<()> {
+        instructions::settle_round::handle_settle_round(ctx)
+    }
+
     pub fn withdraw_treasury(ctx: Context<WithdrawTreasury>, amount: u64) -> Result<()> {
         instructions::withdraw_treasury::handle_withdraw_treasury(ctx, amount)
     }
