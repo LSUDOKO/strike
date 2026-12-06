@@ -25,3 +25,34 @@ pub struct Asset {
     pub active: bool,
     pub bump: u8,
 }
+
+pub const OUTCOME_OPEN: u8 = 0;
+pub const OUTCOME_UP: u8 = 1;
+pub const OUTCOME_DOWN: u8 = 2;
+
+pub const STATUS_OPEN: u8 = 0;
+pub const STATUS_SETTLED: u8 = 1;
+pub const STATUS_RECYCLED: u8 = 2;
+
+/// One hourly round, at `["round", feed_id, t0_le]`.
+#[account]
+#[derive(InitSpace)]
+pub struct Round {
+    pub feed_id: [u8; 32],
+    pub t0: i64,
+    pub end_ts: i64,
+    /// The pm-AMM market this round trades on. Its authority is the treasury PDA.
+    pub pm_market: Pubkey,
+    pub market_id: u64,
+    pub strike_price: i64,
+    pub strike_expo: i32,
+    pub strike_publish_time: i64,
+    pub settle_price: i64,
+    pub settle_expo: i32,
+    pub settle_publish_time: i64,
+    /// 0 open, 1 up, 2 down.
+    pub outcome: u8,
+    /// 0 open, 1 settled, 2 recycled.
+    pub status: u8,
+    pub bump: u8,
+}

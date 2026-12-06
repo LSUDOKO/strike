@@ -18,4 +18,12 @@ pub enum StrikeError {
     NotFullyVerified,
     #[msg("Price comparison overflowed")]
     PriceOverflow,
+    #[msg("Asset is paused")]
+    AssetPaused,
+    #[msg("t0 must be a multiple of round_secs")]
+    UnalignedT0,
+    #[msg("Round has not started yet")]
+    RoundNotStarted,
+    #[msg("Too little time left in the round to open it")]
+    RoundTooLate,
 }
