@@ -14,7 +14,7 @@ hedge sized to an open position.
 
 | Step | Who | What happens on-chain |
 |---|---|---|
-| Open | anyone (keeper in practice) | Strike reads the first Pyth update at or after `t0`, stores it as the strike, creates a pm-AMM market whose authority is Strike's treasury PDA, and seeds it with `seed_usdc` at 50% |
+| Open | anyone (keeper in practice), at most `MAX_OPEN_DELAY_SECS` (120 s) after `t0` | Strike reads the first Pyth update at or after `t0`, stores it as the strike, creates a pm-AMM market whose authority is Strike's treasury PDA, and seeds it with `seed_usdc` at 50% |
 | Trade | users | Users swap USDC ↔ UP (pm-AMM YES) / DOWN (pm-AMM NO) directly on the pm-AMM until `t0 + round_secs` |
 | Settle | anyone | Strike reads the first Pyth update at or after `end_ts`; UP wins if settle price > strike, otherwise DOWN; Strike resolves the pm-AMM market by CPI |
 | Claim | users | Winners call pm-AMM `claim_winnings`: 1 USDC per winning token |
@@ -46,9 +46,11 @@ round maps to one pm-AMM market and the id cannot collide with ids that other ap
 ## Off-chain
 
 - **SDK** (`sdk/`): PDAs, `marketIdFor`, Anchor client, Pyth posting helper (Hermes → Pyth receiver).
-- **Keeper** (`keeper/`): every 30 s, opens the current round per active asset, settles and recycles
-  finished rounds. Holds no special power: every instruction it sends is permissionless.
-- **Web app** (`app/`): rounds board, trade, claim, proofs, stats, Phoenix hedge panel.
+- **Keeper** (`keeper/`): every 15 s, opens the current round per active asset inside its open window
+  (5–100 s after `t0`), settles and recycles finished rounds, and stops opening when the treasury cannot
+  pay for another round. Holds no special power: every instruction it sends is permissionless.
+- **Web app** (`app/`): live-hour trading, positions and claims, settled rounds with their Pyth prices.
+  Chain reads and the Hermes API key stay in server route handlers.
 
 ## Why the pm-AMM
 
@@ -60,6 +62,10 @@ money (50%) also keeps `deposit_liquidity` well under the compute limit (pm-amm#
 ## Trust and limits
 
 - Opening and settling are permissionless; the admin can only change `seed_usdc`, add or pause assets,
-  and withdraw treasury funds. The admin cannot pick an outcome.
+  and withdraw treasury funds. The admin cannot pick an outcome. Qualifier: the program is upgradeable
+  and its upgrade authority (the deployer key on devnet) could ship different rules; on mainnet it moves
+  to a multisig or is made immutable.
+- A late open would seed a 50% pool after the price has moved from the strike, giving the opener the
+  treasury's seed; `open_round` refuses opens more than 120 s after `t0`.
 - Settlement is binary at expiry, not a barrier.
 - Strike's treasury is the only LP at open, so it carries LP risk on every round.
