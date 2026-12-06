@@ -69,3 +69,21 @@ fn recycle_twice_fails() {
     h.recycle_round(T0).unwrap();
     assert_err_code(h.recycle_round(T0), code(StrikeError::AlreadyRecycled));
 }
+
+#[test]
+fn untraded_round_settles_and_recycles() {
+    let mut h = setup();
+    h.with_sol_asset();
+    let lamports_before = h.svm.get_balance(&h.treasury).unwrap();
+    let usdc_before = h.token_balance(&h.treasury_usdc);
+    h.open_round(T0, T0 + 5, STRIKE).unwrap();
+    h.settle_round(T0, END + 3, STRIKE + 1, -8).unwrap();
+    h.recycle_round(T0).unwrap_or_else(|e| panic!("{:#?}", e.meta.logs));
+
+    let sol_cost = lamports_before - h.svm.get_balance(&h.treasury).unwrap();
+    let usdc_cost = usdc_before - h.token_balance(&h.treasury_usdc);
+    println!("untraded round cost the treasury {sol_cost} lamports and {usdc_cost} raw USDC");
+    let round: Round = h.account(&round_pda(&SOL_FEED, T0));
+    assert_eq!(round.status, strike::STATUS_RECYCLED);
+    assert!(usdc_cost <= 1, "no trades: the treasury should get its seed back, lost {usdc_cost}");
+}
