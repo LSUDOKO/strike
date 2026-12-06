@@ -1,6 +1,7 @@
 packages:
   - sdk
   - keeper
+  - mcp
   - app
 allowBuilds:
   sharp: false

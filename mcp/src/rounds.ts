@@ -1,0 +1,32 @@
+export interface Board {
+  rounds: { symbol: string; t0: number; endTs: number; status: string; outcome: string | null; strike: number; settle: number | null; pUp: number | null }[];
+}
+
+const cdf = (z: number) => 0.5 * (1 + erf(z / Math.SQRT2));
+// Abramowitz and Stegun 7.1.26.
+function erf(x: number): number {
+  const t = 1 / (1 + 0.3275911 * Math.abs(x));
+  const y = 1 - ((((1.061405429 * t - 1.453152027) * t + 1.421413741) * t - 0.284496736) * t + 0.254829592) * t * Math.exp(-x * x);
+  return x >= 0 ? y : -y;
+}
+
+/** What an agent needs to judge each open round: odds from the pool and from the model. */
+export function liveRounds(board: Board, prices: Record<string, { price: number }>, vols: Record<string, number | null>, now: number) {
+  return board.rounds
+    .filter((r) => r.status === "open" && r.t0 <= now && now < r.endTs)
+    .map((r) => {
+      const price = prices[r.symbol]?.price ?? null;
+      const vol = vols[r.symbol];
+      const secsLeft = r.endTs - now;
+      const fair = price && vol ? cdf(Math.log(price / r.strike) / (vol * Math.sqrt(secsLeft / 3600))) : null;
+      return {
+        symbol: r.symbol,
+        question: `Will ${r.symbol} close above ${r.strike} at ${new Date(r.endTs * 1000).toISOString().slice(11, 16)} UTC?`,
+        strike: r.strike,
+        price,
+        secsLeft,
+        poolUp: r.pUp,
+        modelUp: fair === null ? null : Number(fair.toFixed(4)),
+      };
+    });
+}
