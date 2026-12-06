@@ -8,4 +8,14 @@ pub enum StrikeError {
     InvalidRoundSecs,
     #[msg("seed_usdc must be greater than zero")]
     InvalidSeed,
+    #[msg("Price update was published before the requested time")]
+    PriceTooEarly,
+    #[msg("Price update is not the first one at or after the requested time")]
+    PriceNotFirst,
+    #[msg("Price update is for a different feed")]
+    WrongFeed,
+    #[msg("Price update is not fully verified")]
+    NotFullyVerified,
+    #[msg("Price comparison overflowed")]
+    PriceOverflow,
 }
