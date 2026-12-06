@@ -319,6 +319,7 @@ impl Harness {
                 asset: asset_pda(&feed_id),
                 round: round_pda(&feed_id, t0),
                 price_update,
+                spot_update: None,
                 treasury: self.treasury,
                 treasury_usdc: self.treasury_usdc,
                 collateral_mint: self.usdc_mint,
