@@ -1,4 +1,5 @@
 "use client";
+import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
 import { useConnection, useWallet } from "@solana/wallet-adapter-react";
 import { useWalletModal } from "@solana/wallet-adapter-react-ui";
@@ -21,18 +22,27 @@ export function Portfolio() {
   const { publicKey, sendTransaction } = useWallet();
   const { setVisible } = useWalletModal();
   const { data: board, error } = useBoard();
-  const [balances, setBalances] = useState<Map<string, number> | null>(null);
+  const [held, setHeld] = useState<{ owner: string; byMint: Map<string, number> } | null>(null);
+  const balances = publicKey && held?.owner === publicKey.toBase58() ? held.byMint : null;
   const [busy, setBusy] = useState<string | null>(null);
   const [message, setMessage] = useState<{ ok: boolean; text: string; sig?: string } | null>(null);
 
   const loadBalances = useCallback(async () => {
-    if (!publicKey) return setBalances(null);
-    const res = await connection.getParsedTokenAccountsByOwner(publicKey, { programId: TOKEN_PROGRAM_ID });
-    setBalances(new Map(res.value.map((a) => [a.account.data.parsed.info.mint as string, a.account.data.parsed.info.tokenAmount.uiAmount as number])));
+    if (!publicKey) return;
+    const owner = publicKey.toBase58();
+    const res = await connection
+      .getParsedTokenAccountsByOwner(publicKey, { programId: TOKEN_PROGRAM_ID })
+      .catch(() => ({ value: [] }));
+    const byMint = new Map<string, number>(
+      res.value.map((a) => [a.account.data.parsed.info.mint as string, a.account.data.parsed.info.tokenAmount.uiAmount as number]),
+    );
+    setHeld({ owner, byMint });
   }, [publicKey, connection]);
 
   useEffect(() => {
-    loadBalances().catch(() => setBalances(new Map()));
+    // The state update happens after the RPC await, not synchronously in the effect.
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    loadBalances();
   }, [loadBalances]);
 
   if (!publicKey)
@@ -98,9 +108,9 @@ export function Portfolio() {
       </div>
       {positions.length === 0 ? (
         <Empty title="You have no open or unclaimed positions">
-          <a href="/" className="mt-6 inline-block rounded-full bg-ink px-6 py-3 font-semibold text-paper">
+          <Link href="/" className="mt-6 inline-block rounded-full bg-ink px-6 py-3 font-semibold text-paper">
             Bet on this hour
-          </a>
+          </Link>
         </Empty>
       ) : (
         <ul className="mt-6 divide-y divide-line border-y border-line">

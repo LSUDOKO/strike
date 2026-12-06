@@ -19,7 +19,8 @@ export function TradePanel({ round, collateralMint, tradable }: { round: RoundVi
   const [amount, setAmount] = useState("10");
   const [quote, setQuote] = useState<{ tokens: bigint; key: string } | null>(null);
   const [status, setStatus] = useState<{ kind: "idle" | "busy" | "done" | "error"; text?: string; sig?: string }>({ kind: "idle" });
-  const [balance, setBalance] = useState<number | null>(null);
+  const [walletUsdc, setWalletUsdc] = useState<{ owner: string; amount: number } | null>(null);
+  const balance = publicKey && walletUsdc?.owner === publicKey.toBase58() ? walletUsdc.amount : null;
 
   const keys = useMemo(
     () => ({
@@ -39,13 +40,14 @@ export function TradePanel({ round, collateralMint, tradable }: { round: RoundVi
   const tokens = quote?.key === quoteKey ? Number(quote.tokens) / 1e6 : estimate;
 
   useEffect(() => {
-    if (!publicKey) return setBalance(null);
+    if (!publicKey) return;
+    const owner = publicKey.toBase58();
     let live = true;
     const load = () =>
       connection
         .getTokenAccountBalance(ata(publicKey, keys.collateralMint))
-        .then((b) => live && setBalance(b.value.uiAmount ?? 0))
-        .catch(() => live && setBalance(0));
+        .then((b) => live && setWalletUsdc({ owner, amount: b.value.uiAmount ?? 0 }))
+        .catch(() => live && setWalletUsdc({ owner, amount: 0 }));
     load();
     const id = setInterval(load, 10000);
     return () => {
