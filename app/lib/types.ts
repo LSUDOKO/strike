@@ -22,7 +22,6 @@ export interface RoundView {
 }
 
 export interface Board {
-  now: number;
   roundSecs: number;
   collateralMint: string;
   treasury: { address: string; sol: number; usdc: number };

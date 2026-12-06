@@ -1,4 +1,5 @@
 import "server-only";
+import { cacheLife } from "next/cache";
 import { Connection, LAMPORTS_PER_SOL } from "@solana/web3.js";
 import { getAccount } from "@solana/spl-token";
 import { StrikeClient, ata, bytesToHex, decodePmMarket, decodeSymbol, pmAccounts, upProbability } from "@strike/sdk";
@@ -11,8 +12,11 @@ export const rpcUrl = () => process.env.RPC_URL ?? "https://api.devnet.solana.co
 
 const toFloat = (raw: { toString(): string }, expo: number) => Number(raw.toString()) * 10 ** expo;
 
-// ponytail: reads every round account on each request; add an indexer once rounds number in the thousands.
+// ponytail: reads every round account; add an indexer once rounds number in the thousands.
 export async function loadBoard(): Promise<Board> {
+  "use cache";
+  // One RPC read every 5 s however many people have the page open.
+  cacheLife({ stale: 5, revalidate: 5, expire: 60 });
   const connection = new Connection(rpcUrl(), "confirmed");
   const client = new StrikeClient(connection);
   const config = await client.fetchConfig();
@@ -55,7 +59,6 @@ export async function loadBoard(): Promise<Board> {
   views.sort((a, b) => b.t0 - a.t0 || a.symbol.localeCompare(b.symbol));
 
   return {
-    now: Math.floor(Date.now() / 1000),
     roundSecs: config.roundSecs.toNumber(),
     collateralMint: mint.toBase58(),
     treasury: { address: client.treasury.toBase58(), sol: lamports / LAMPORTS_PER_SOL, usdc: Number(usdc) / 1e6 },
