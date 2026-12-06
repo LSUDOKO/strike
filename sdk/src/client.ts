@@ -111,6 +111,22 @@ export class StrikeClient {
       .instruction();
   }
 
+  /** Admin only: moves treasury USDC to `destination` (a token account of the collateral mint). */
+  async withdrawTreasuryIx(admin: PublicKey, collateralMint: PublicKey, destination: PublicKey, amount: bigint) {
+    return this.program.methods
+      .withdrawTreasury(new BN(amount.toString()))
+      .accountsStrict({
+        admin,
+        config: this.config,
+        collateralMint,
+        treasury: this.treasury,
+        treasuryUsdc: ata(this.treasury, collateralMint),
+        destination,
+        tokenProgram: TOKEN_PROGRAM_ID,
+      })
+      .instruction();
+  }
+
   async openRoundIx(payer: PublicKey, feedId: Uint8Array, t0: number, priceUpdate: PublicKey, collateralMint: PublicKey) {
     const pm = pmAccounts(feedId, t0, this.programId);
     return this.program.methods
