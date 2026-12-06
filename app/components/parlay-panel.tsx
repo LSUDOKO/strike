@@ -58,10 +58,11 @@ export function ParlayPanel({ symbols }: { symbols: string[] }) {
       const out = await res.json();
       if (!res.ok) throw new Error(out.message);
       const tx = VersionedTransaction.deserialize(Buffer.from(out.transaction, "base64"));
+      const { lastValidBlockHeight } = await connection.getLatestBlockhash("confirmed");
       const sig = await sendTransaction(tx, connection);
       setStatus({ kind: "busy", text: "Waiting for confirmation" });
-      const latest = await connection.getLatestBlockhash("confirmed");
-      const conf = await connection.confirmTransaction({ signature: sig, ...latest }, "confirmed");
+      // The server's blockhash is at most a few seconds older than this height bound.
+      const conf = await connection.confirmTransaction({ signature: sig, blockhash: tx.message.recentBlockhash, lastValidBlockHeight }, "confirmed");
       if (conf.value.err) throw new Error(JSON.stringify(conf.value.err));
       setStatus({ kind: "done", text: done, sig });
       refresh();
