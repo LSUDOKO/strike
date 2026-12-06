@@ -10,8 +10,8 @@ independent audit.
 | # | Pattern | Verdict | Evidence |
 |---|---|---|---|
 | 1 | Arbitrary CPI | clear | Every CPI target is a typed account: `Program<'info, PmAmm>` (`open_round.rs`, `settle_round.rs`, `recycle_round.rs`), `Program<'info, Token>`, and `Token::id()` in `withdraw_treasury.rs`. The source has no `invoke` or `invoke_signed`. `token_metadata_program` is unchecked in Strike but Strike never invokes it; pm-AMM pins it with `address = mpl_token_metadata::ID` |
-| 2 | Improper PDA validation | clear | Every PDA uses an Anchor `seeds` constraint with the bump stored at creation from `ctx.bumps` (`config.bump`, `config.treasury_bump`, `asset.bump`, `round.bump`). No `create_program_address` |
-| 3 | Missing ownership check | clear | `Config`, `Asset`, `Round`, token accounts and mints are `Account<'info, T>`. The price update is `Account<'info, PriceUpdateV2>`, so its owner must be the Pyth receiver; test `settle_rejects_a_price_update_not_owned_by_pyth`. The `UncheckedAccount`s are pm-AMM accounts that Strike never reads: pm-AMM checks them by seeds, and `settle_round` and `recycle_round` bind the market to the round with `has_one = pm_market` |
+| 2 | Improper PDA validation | clear | Every PDA uses an Anchor `seeds` constraint with the bump stored at creation from `ctx.bumps` (`config.bump`, `config.treasury_bump`, `asset.bump`, `round.bump`, `parlay.bump`, `parlay.auth_bump`). `create_parlay` and `advance_parlay` call `create_program_address` only with a `Round`'s own stored canonical bump, on an account already checked to be owned by Strike and to deserialize as a `Round`; a missing next round is checked with `find_program_address` |
+| 3 | Missing ownership check | clear | `Config`, `Asset`, `Round`, token accounts and mints are `Account<'info, T>`. The price update is `Account<'info, PriceUpdateV2>`, so its owner must be the Pyth receiver; test `settle_rejects_a_price_update_not_owned_by_pyth`. The `UncheckedAccount`s are pm-AMM accounts that Strike never reads: pm-AMM checks them by seeds, and `settle_round` and `recycle_round` bind the market to the round with `has_one = pm_market`. One exception: `advance_parlay`'s `next_round` is unchecked because the round may not exist yet; Strike checks its owner, deserializes it as a `Round` and checks its address before reading it, and checks the parlay's next token accounts by owner and mint |
 | 4 | Missing signer check | clear | Admin instructions take `admin: Signer` and `has_one = admin` (`update_config.rs`, `add_asset.rs`, `set_asset_active.rs`, `withdraw_treasury.rs`); tests `non_admin_cannot_update_config`, `non_admin_cannot_add_asset`, `non_admin_cannot_withdraw_treasury`. `open_round`, `settle_round` and `recycle_round` have no authority on purpose |
 | 5 | Sysvar account check | clear | Rent is `Sysvar<'info, Rent>` and the time comes from `Clock::get()`. Built with anchor-lang 1.2.1 on Solana 4.x, far past the 1.8.1 fix |
 | 6 | Improper instruction introspection | n/a | The program does not read the instructions sysvar |
@@ -25,6 +25,7 @@ inside them. What the caller controls:
 |---|---|---|
 | `open_round` | `t0`, a salt, the price update | `t0` must be the current hour and at most 120 s old; the update must be the single first one at or after `t0`; the salt only picks the pm-AMM market address. One round per asset and hour, so the treasury spends one seed and one round's rent |
 | `settle_round` | the price update | It must be the single first update at or after the round's end, for the round's feed, fully verified, owned by the Pyth receiver. The outcome is computed, not passed in |
+| `advance_parlay` | the moment, within the next round's first 300 s | Every round, market and token account comes from the parlay's stored legs and hour; tokens land only in the parlay's own accounts (test `advance_cannot_send_the_next_leg_to_another_wallet`). The caller can still sandwich the next leg's buy (push that side's price, advance, sell back); the parlay never pays more than 85% per token. See Accepted |
 | `recycle_round` | nothing that matters | The market comes from the round, the treasury's token accounts are its associated accounts, and pm-AMM checks the mints, vault and LP position against the market |
 
 There is no instruction that makes the treasury sign a pm-AMM call with a caller-chosen outcome,
@@ -82,6 +83,12 @@ is the stricter fix and should be made before mainnet.
 - **Volatility rounds open at 50%.** The 0.40% band is a coin flip at 0.6% hourly volatility, which
   fits SOL. BTC and ETH move less, so for them a move past the band is less likely than 50% and early
   traders of Stays would take edge from the seed. Volatility rounds are enabled for SOL only.
+
+- **Parlay next-leg buys can be sandwiched.** `advance_parlay` is permissionless so a parlay never
+  waits on its owner, and the buy sets its floor at 85% per token rather than a quote. A caller who
+  times the advance can move the pool first and take the difference up to that cap. Stakes are capped
+  at 10 USDC while pools are seeded with 50, which bounds the gain. A tighter floor from the pool's
+  own price at the hour's open would close most of it.
 
 ## Found while testing, not security
 
