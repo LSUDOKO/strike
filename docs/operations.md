@@ -15,6 +15,21 @@ read only by the keeper and by the app's route handlers; it never has a `NEXT_PU
 The keeper pays transaction fees and the rent of the Pyth update accounts it posts (reclaimed in the same
 flow). Any funded keypair works: the keeper needs no admin rights.
 
+## Hosted keeper
+
+`.github/workflows/keeper.yml` runs the keeper on GitHub Actions across every hour boundary (from :48
+until five past). Set two repository secrets and it starts on the next schedule:
+
+```sh
+gh secret set KEEPER_KEYPAIR < path/to/funded-keeper-keypair.json
+gh secret set PYTH_API_KEY          # paste the Hermes key when asked
+```
+
+Use a dedicated keypair with a little SOL for fees, not the admin key: the keeper needs no rights.
+Scheduled workflows can start late; the run always covers the next boundary, and a boundary that is
+missed entirely skips that hour's rounds and settles on the next run. A private repository has a
+monthly minutes limit, a public one does not.
+
 ## What it costs
 
 - Each round leaves about 0.028 SOL of rent in pm-AMM accounts, paid by the treasury. Three assets every

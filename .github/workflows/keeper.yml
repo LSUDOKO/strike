@@ -1,0 +1,41 @@
+name: Keeper
+
+# Runs the keeper across every hour boundary: it starts before the hour, opens the new rounds in their
+# 120 s window, settles and recycles the old ones, then stops. Needs two repository secrets:
+#   KEEPER_KEYPAIR  a funded Solana keypair file's JSON (any wallet; the keeper has no special rights)
+#   PYTH_API_KEY    Hermes API key
+on:
+  schedule:
+    - cron: "48 * * * *"
+  workflow_dispatch:
+
+concurrency:
+  group: keeper
+  cancel-in-progress: false
+
+jobs:
+  keeper:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm -F @strike/sdk build
+      - name: Run until five minutes past the hour
+        env:
+          PYTH_API_KEY: ${{ secrets.PYTH_API_KEY }}
+          KEEPER_KEYPAIR_JSON: ${{ secrets.KEEPER_KEYPAIR }}
+          CLUSTER: devnet
+        run: |
+          umask 077
+          printf '%s' "$KEEPER_KEYPAIR_JSON" > "$RUNNER_TEMP/keeper.json"
+          export KEEPER_KEYPAIR="$RUNNER_TEMP/keeper.json"
+          # Scheduled runs can start late; always cover the next boundary plus five minutes.
+          now=$(date +%s); stop=$(( (now / 3600 + 1) * 3600 + 300 ))
+          timeout --signal=TERM $(( stop - now )) pnpm -F @strike/keeper start || [ $? -eq 124 ]
+          rm -f "$RUNNER_TEMP/keeper.json"
