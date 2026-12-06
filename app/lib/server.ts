@@ -34,7 +34,7 @@ export async function loadBoard(): Promise<Board> {
   const markets = await connection.getMultipleAccountsInfo(rounds.map((r) => r.account.pmMarket));
   const views: RoundView[] = rounds.map(({ publicKey, account: r }, i) => {
     const feedId = bytesToHex(r.feedId);
-    const pm = pmAccounts(Uint8Array.from(r.feedId), r.t0.toNumber());
+    const pm = pmAccounts(BigInt(r.marketId.toString()));
     const info = markets[i];
     const settled = r.status !== 0;
     return {
