@@ -372,6 +372,14 @@ export type Strike = {
           ]
         },
         {
+          "name": "spotUpdate",
+          "docs": [
+            "Optional recent price of the same feed. With it the pool opens at the fair price instead of",
+            "50%, so the first trader cannot take the move since `t0` from the treasury."
+          ],
+          "optional": true
+        },
+        {
           "name": "treasury",
           "writable": true,
           "pda": {
@@ -1492,6 +1500,11 @@ export type Strike = {
       "code": 6017,
       "name": "openWindowClosed",
       "msg": "Too late to open this round"
+    },
+    {
+      "code": 6018,
+      "name": "spotTooOld",
+      "msg": "Spot price is too old to set the opening price"
     }
   ],
   "types": [

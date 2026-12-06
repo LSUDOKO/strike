@@ -91,6 +91,17 @@ export async function tick(k: Keeper): Promise<Action[]> {
 }
 
 async function run(k: Keeper, action: Action): Promise<string[]> {
+  if (action.kind !== "open") return send(k, action, false);
+  try {
+    return await send(k, action, true);
+  } catch (err) {
+    // The fair-price open is an improvement, not a requirement: fall back to a 50% open in the window.
+    k.log({ action: "open", t0: action.t0, event: "fair_open_failed", error: err instanceof Error ? err.message.slice(0, 300) : String(err) });
+    return send(k, action, false);
+  }
+}
+
+async function send(k: Keeper, action: Action, withSpot: boolean): Promise<string[]> {
   const feedId = hexToBytes(action.feedId);
   const payer = k.env.keeper.publicKey;
   const mint = USDC_MINT[k.env.cluster];
@@ -110,14 +121,22 @@ async function run(k: Keeper, action: Action): Promise<string[]> {
   const update = await fetchUpdateAt(action.feedId, ts, k.env.pythApiKey);
   const builder = k.receiver.newTransactionBuilder({ closeUpdateAccounts: true });
   await builder.addPostPriceUpdates([update.data]);
+  // An open also posts the latest price, so the pool starts at the fair price rather than 50%. The
+  // builder keeps one account per feed, so the strike's account is read before the second post.
+  let strikeAccount: PublicKey | null = null;
+  if (action.kind === "open") strikeAccount = builder.getPriceUpdateAccount(`0x${action.feedId}`);
+  if (action.kind === "open" && withSpot) {
+    strikeAccount = builder.getPriceUpdateAccount(`0x${action.feedId}`);
+    await builder.addPostPriceUpdates([(await fetchUpdateAt(action.feedId, "latest", k.env.pythApiKey)).data]);
+  }
   await builder.addPriceConsumerInstructions(async (getPriceUpdateAccount: (feedId: string) => PublicKey) => {
     const account = getPriceUpdateAccount(`0x${action.feedId}`);
     const instruction =
       action.kind === "open"
         ? // A fresh salt on every try: if someone took the pm-AMM market id, the retry uses another.
-          await k.client.openRoundIx(payer, feedId, action.t0, account, mint, randomSalt())
+          await k.client.openRoundIx(payer, feedId, action.t0, strikeAccount!, mint, randomSalt(), withSpot ? account : null)
         : await k.client.settleRoundIx(feedId, action.t0, account);
-    return [{ instruction, signers: [], computeUnits: action.kind === "open" ? 800_000 : 150_000 }];
+    return [{ instruction, signers: [], computeUnits: action.kind === "open" ? 1_000_000 : 150_000 }];
   });
   const txs = await builder.buildVersionedTransactions({ computeUnitPriceMicroLamports: PRIORITY_MICROLAMPORTS });
   const signatures: string[] = [];

@@ -366,6 +366,14 @@
           ]
         },
         {
+          "name": "spot_update",
+          "docs": [
+            "Optional recent price of the same feed. With it the pool opens at the fair price instead of",
+            "50%, so the first trader cannot take the move since `t0` from the treasury."
+          ],
+          "optional": true
+        },
+        {
           "name": "treasury",
           "writable": true,
           "pda": {
@@ -1486,6 +1494,11 @@
       "code": 6017,
       "name": "OpenWindowClosed",
       "msg": "Too late to open this round"
+    },
+    {
+      "code": 6018,
+      "name": "SpotTooOld",
+      "msg": "Spot price is too old to set the opening price"
     }
   ],
   "types": [

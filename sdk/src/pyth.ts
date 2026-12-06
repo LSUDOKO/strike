@@ -15,13 +15,13 @@ export interface HermesUpdate {
  */
 export async function fetchUpdateAt(
   feedIdHex: string,
-  ts: number,
+  ts: number | "latest",
   apiKey: string,
   hermesUrl = HERMES_URL,
   fetchFn: typeof fetch = fetch,
 ): Promise<HermesUpdate> {
   const id = feedIdHex.startsWith("0x") ? feedIdHex : `0x${feedIdHex}`;
-  const res = await fetchFn(`${hermesUrl}/v2/updates/price/${ts}?ids[]=${id}&encoding=base64&parsed=true`, {
+  const res = await fetchFn(`${hermesUrl}/v2/updates/price/${ts === "latest" ? "latest" : ts}?ids[]=${id}&encoding=base64&parsed=true`, {
     headers: { Authorization: `Bearer ${apiKey}` },
   });
   if (!res.ok) throw new Error(`Hermes ${res.status} for ${feedIdHex} at ${ts}`);

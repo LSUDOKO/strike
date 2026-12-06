@@ -131,7 +131,16 @@ export class StrikeClient {
   }
 
   /** `salt` picks the pm-AMM market id; retry with another one if that id is already taken. */
-  async openRoundIx(payer: PublicKey, feedId: Uint8Array, t0: number, priceUpdate: PublicKey, collateralMint: PublicKey, salt: bigint) {
+  /** With `spotUpdate` (a fresh update of the same feed) the pool opens at the fair price instead of 50%. */
+  async openRoundIx(
+    payer: PublicKey,
+    feedId: Uint8Array,
+    t0: number,
+    priceUpdate: PublicKey,
+    collateralMint: PublicKey,
+    salt: bigint,
+    spotUpdate: PublicKey | null = null,
+  ) {
     const pm = pmAccounts(marketIdFor(feedId, t0, salt), this.programId);
     return this.program.methods
       .openRound(new BN(t0), new BN(salt.toString()))
@@ -141,6 +150,7 @@ export class StrikeClient {
         asset: assetPda(feedId, this.programId),
         round: roundPda(feedId, t0, this.programId),
         priceUpdate,
+        spotUpdate,
         treasury: this.treasury,
         treasuryUsdc: ata(this.treasury, collateralMint),
         collateralMint,
