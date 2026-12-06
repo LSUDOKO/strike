@@ -111,3 +111,20 @@ fn anyone_can_settle_but_not_resolve_directly() {
     let market: Market = h.account(&pm_accounts(&SOL_FEED, T0).market);
     assert!(!market.resolved);
 }
+
+#[test]
+fn settle_rejects_a_price_update_not_owned_by_pyth() {
+    // Anyone can write an account that looks like a PriceUpdateV2. Only the Pyth receiver's count.
+    let mut h = opened();
+    h.set_time(END + 3);
+    let forged = h.write_price_update(SOL_FEED, STRIKE * 2, -8, END, END - 1, true);
+    let mut account = h.svm.get_account(&forged).unwrap();
+    account.owner = anchor_lang::prelude::Pubkey::new_unique();
+    h.svm.set_account(forged, account).unwrap();
+    let (mallory, _) = h.new_user(0);
+    let ix = h.settle_round_ix(SOL_FEED, T0, forged);
+    // 3007 is Anchor's AccountOwnedByWrongProgram.
+    assert_err_code(h.send(&[ix], &[&mallory]), 3007);
+    let round: strike::Round = h.account(&round_pda(&SOL_FEED, T0));
+    assert_eq!(round.status, strike::STATUS_OPEN);
+}
