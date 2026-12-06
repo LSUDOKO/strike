@@ -101,6 +101,8 @@ export function TradePanel({ round, collateralMint, tradable, side, setSide, amo
     setStatus(res.ok ? { kind: "done", text: "Test USDC is on its way to your wallet." } : { kind: "error", text: body.error });
   }
 
+  // Refuse amounts the wallet cannot pay instead of sending a transaction that fails.
+  const short = publicKey !== null && balance !== null && usdc > balance;
   const upPct = Math.round((round.pUp ?? 0.5) * 100);
   const sideLabel = side === "up" ? "Up" : "Down";
 
@@ -159,10 +161,18 @@ export function TradePanel({ round, collateralMint, tradable, side, setSide, amo
 
       <button
         onClick={buy}
-        disabled={!tradable || status.kind === "busy"}
+        disabled={!tradable || status.kind === "busy" || short}
         className={`mt-5 w-full rounded-full py-4 text-lg font-bold text-white transition-opacity disabled:opacity-40 ${side === "up" ? "bg-up" : "bg-down"}`}
       >
-        {!publicKey ? "Connect wallet to bet" : !tradable ? "Trading closed for this round" : status.kind === "busy" ? status.text : `Buy ${sideLabel}`}
+        {!publicKey
+          ? "Connect wallet to bet"
+          : !tradable
+            ? "Trading closed for this round"
+            : status.kind === "busy"
+              ? status.text
+              : short
+                ? `Not enough mUSDC: you have ${formatUsdc(balance ?? 0)}`
+                : `Buy ${sideLabel}`}
       </button>
 
       <div className="mt-4 min-h-6 text-sm" aria-live="polite">
@@ -179,7 +189,7 @@ export function TradePanel({ round, collateralMint, tradable, side, setSide, amo
         {status.kind === "error" && <p className="text-down">{status.text}</p>}
       </div>
 
-      {publicKey && balance !== null && balance < 1 && (
+      {publicKey && balance !== null && (balance < 1 || short) && (
         <button onClick={faucet} className="text-sm font-semibold text-strike underline">
           Get test USDC
         </button>
