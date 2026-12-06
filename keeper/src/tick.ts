@@ -3,7 +3,7 @@ import type { TransactionInstruction } from "@solana/web3.js";
 import { getAccount } from "@solana/spl-token";
 import { Wallet } from "@coral-xyz/anchor";
 import { PythSolanaReceiver } from "@pythnetwork/pyth-solana-receiver";
-import { StrikeClient, USDC_MINT, ata, bytesToHex, decodeSymbol, fetchUpdateAt, hexToBytes, randomSalt } from "@strike/sdk";
+import { SHORT_ROUND_SECS, StrikeClient, USDC_MINT, ata, bytesToHex, decodeSymbol, fetchUpdateAt, hexToBytes, randomSalt } from "@strike/sdk";
 import type { Env } from "./env.js";
 import { planActions, runActions, runwayHours, type Action, type PlanRound } from "./plan.js";
 import { withRetry } from "./retry.js";
@@ -41,11 +41,12 @@ export async function tick(k: Keeper): Promise<Action[]> {
   const config = await k.client.fetchConfig();
   if (!config) throw new Error("Strike config not initialised on this cluster");
   const mint = USDC_MINT[k.env.cluster];
-  const [assets, rounds, lamports, usdc] = await Promise.all([
+  const [assets, rounds, lamports, usdc, shortFeeds] = await Promise.all([
     k.client.fetchAssets(),
     k.client.fetchRounds(),
     k.connection.getBalance(k.client.treasury),
     getAccount(k.connection, ata(k.client.treasury, mint)).then((a) => a.amount, () => 0n),
+    k.client.fetchShortFeeds(),
   ]);
   const symbols = new Map(assets.map((a) => [bytesToHex(a.account.feedId), decodeSymbol(a.account.symbol)]));
 
@@ -64,7 +65,10 @@ export async function tick(k: Keeper): Promise<Action[]> {
   }
 
   const actions = planActions({
-    assets: assets.map((a) => ({ feedId: bytesToHex(a.account.feedId), active: a.account.active })),
+    assets: assets.map((a) => {
+      const feedId = bytesToHex(a.account.feedId);
+      return { feedId, active: a.account.active, short: shortFeeds.includes(feedId) };
+    }),
     rounds: rounds.map((r) => ({
       feedId: bytesToHex(r.account.feedId),
       t0: r.account.t0.toNumber(),
@@ -73,12 +77,13 @@ export async function tick(k: Keeper): Promise<Action[]> {
     })),
     now,
     roundSecs: config.roundSecs.toNumber(),
+    shortSecs: SHORT_ROUND_SECS,
     treasury: { lamports, usdc },
     roundCost: { lamports: ROUND_LAMPORTS, usdc: BigInt(config.seedUsdc.toString()) },
   });
 
   const attempt = async (action: Action) => {
-    const base = { action: action.kind, symbol: symbols.get(action.feedId), t0: action.t0 };
+    const base = { action: action.kind, symbol: symbols.get(action.feedId), t0: action.t0, secs: action.secs };
     try {
       const signatures = await withRetry(() => run(k, action));
       k.log({ ...base, ok: true, signatures });
@@ -110,14 +115,13 @@ async function send(k: Keeper, action: Action, withSpot: boolean): Promise<strin
     const ixs = [
       ComputeBudgetProgram.setComputeUnitLimit({ units: 400_000 }),
       ComputeBudgetProgram.setComputeUnitPrice({ microLamports: PRIORITY_MICROLAMPORTS }),
-      ...(await k.client.recycleRoundIxs(payer, feedId, action.t0, mint)),
+      ...(await k.client.recycleRoundIxs(payer, feedId, action.t0, mint, action.secs)),
     ];
     return [await sendIxs(k, ixs)];
   }
 
   // open reads the first update at or after t0; settle the first at or after end_ts.
-  const config = (await k.client.fetchConfig())!;
-  const ts = action.kind === "open" ? action.t0 : action.t0 + config.roundSecs.toNumber();
+  const ts = action.kind === "open" ? action.t0 : action.t0 + action.secs;
   const update = await fetchUpdateAt(action.feedId, ts, k.env.pythApiKey);
   const builder = k.receiver.newTransactionBuilder({ closeUpdateAccounts: true });
   await builder.addPostPriceUpdates([update.data]);
@@ -134,8 +138,8 @@ async function send(k: Keeper, action: Action, withSpot: boolean): Promise<strin
     const instruction =
       action.kind === "open"
         ? // A fresh salt on every try: if someone took the pm-AMM market id, the retry uses another.
-          await k.client.openRoundIx(payer, feedId, action.t0, strikeAccount!, mint, randomSalt(), withSpot ? account : null)
-        : await k.client.settleRoundIx(feedId, action.t0, account);
+          await k.client.openRoundIx(payer, feedId, action.t0, strikeAccount!, mint, randomSalt(), withSpot ? account : null, action.secs)
+        : await k.client.settleRoundIx(feedId, action.t0, account, action.secs);
     return [{ instruction, signers: [], computeUnits: action.kind === "open" ? 1_000_000 : 150_000 }];
   });
   const txs = await builder.buildVersionedTransactions({ computeUnitPriceMicroLamports: PRIORITY_MICROLAMPORTS });
