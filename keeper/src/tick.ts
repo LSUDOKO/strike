@@ -22,7 +22,12 @@ export interface Keeper {
   receiver: PythSolanaReceiver;
   log: (entry: Record<string, unknown>) => void;
   lastHeartbeat: number;
+  /** Which assets run 15-minute and volatility rounds. Admin changes are rare; refreshed every few minutes. */
+  markers: { at: number; short: string[]; vol: string[] };
 }
+
+/** Public devnet RPC rate-limits getProgramAccounts; the markers need not be read every tick. */
+const MARKER_REFRESH_SECS = 300;
 
 export function createKeeper(env: Env, log = (e: Record<string, unknown>) => console.log(JSON.stringify(e))): Keeper {
   const connection = new Connection(env.rpcUrl, "confirmed");
@@ -34,6 +39,7 @@ export function createKeeper(env: Env, log = (e: Record<string, unknown>) => con
     receiver: new PythSolanaReceiver({ connection, wallet }),
     log: (e) => log({ ts: new Date().toISOString(), ...e }),
     lastHeartbeat: 0,
+    markers: { at: 0, short: [], vol: [] },
   };
 }
 
@@ -41,13 +47,17 @@ export async function tick(k: Keeper): Promise<Action[]> {
   const config = await k.client.fetchConfig();
   if (!config) throw new Error("Strike config not initialised on this cluster");
   const mint = USDC_MINT[k.env.cluster];
-  const [assets, rounds, lamports, usdc, shortFeeds, volFeeds] = await Promise.all([
+  const nowSecs = Math.floor(Date.now() / 1000);
+  if (nowSecs - k.markers.at >= MARKER_REFRESH_SECS) {
+    const [short, vol] = await Promise.all([k.client.fetchShortFeeds(), k.client.fetchVolFeeds()]);
+    k.markers = { at: nowSecs, short, vol };
+  }
+  const { short: shortFeeds, vol: volFeeds } = k.markers;
+  const [assets, rounds, lamports, usdc] = await Promise.all([
     k.client.fetchAssets(),
     k.client.fetchRounds(),
     k.connection.getBalance(k.client.treasury),
     getAccount(k.connection, ata(k.client.treasury, mint)).then((a) => a.amount, () => 0n),
-    k.client.fetchShortFeeds(),
-    k.client.fetchVolFeeds(),
   ]);
   const symbols = new Map(assets.map((a) => [bytesToHex(a.account.feedId), decodeSymbol(a.account.symbol)]));
 
