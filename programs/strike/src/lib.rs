@@ -23,4 +23,8 @@ pub mod strike {
     pub fn initialize_config(ctx: Context<InitializeConfig>, seed_usdc: u64, round_secs: i64) -> Result<()> {
         instructions::initialize_config::handle_initialize_config(ctx, seed_usdc, round_secs)
     }
+
+    pub fn update_config(ctx: Context<UpdateConfig>, seed_usdc: u64) -> Result<()> {
+        instructions::update_config::handle_update_config(ctx, seed_usdc)
+    }
 }
