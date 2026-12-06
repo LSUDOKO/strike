@@ -6,6 +6,7 @@ import { countdown, formatPrice, hourUtc, timeUtc } from "@/lib/format";
 import { HourDial } from "./hour-dial";
 import { RoundList } from "./round-list";
 import { HedgePanel } from "./hedge-panel";
+import { ParlayPanel } from "./parlay-panel";
 import { TradePanel, type Side } from "./trade-panel";
 import { isHourly, type RoundView } from "@/lib/types";
 
@@ -145,6 +146,7 @@ export function TradeBoard() {
                 document.querySelector('[aria-label="Place a bet"]')?.scrollIntoView({ block: "nearest" });
               }}
             />}
+            {!live.vol && <ParlayPanel symbols={board.assets.filter((a) => a.active).map((a) => a.symbol)} />}
           </div>
         </div>
       ) : (
