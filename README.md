@@ -119,6 +119,7 @@ P = Φ((y − x) / (L₀·√(T − t))) straight from the pool's reserves.
 | `app` | Next.js app: trade the live hour, hedge a Phoenix perp, see positions and claim, browse settled rounds |
 | `deployments/devnet.json` | Program, config, treasury and asset addresses |
 | `docs/architecture.md` | Components, one round step by step, failure handling, with a diagram |
+| `docs/api.md` | Public HTTP API for bots, other sites and agents |
 | `docs/operations.md` | Running the keeper and app, costs, monitoring, admin tasks |
 | `docs/demo-script.md` | Three-minute demo walkthrough |
 | `docs/design.md` | Design spec |
