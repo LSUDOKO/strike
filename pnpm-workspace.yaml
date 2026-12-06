@@ -3,6 +3,8 @@ packages:
   - keeper
   - app
 allowBuilds:
+  sharp: false
+  unrs-resolver: false
   bigint-buffer: false
   bufferutil: false
   esbuild: true
