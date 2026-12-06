@@ -540,6 +540,10 @@ export type Strike = {
         {
           "name": "t0",
           "type": "i64"
+        },
+        {
+          "name": "salt",
+          "type": "u64"
         }
       ]
     },
