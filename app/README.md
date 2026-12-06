@@ -1,36 +1,53 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Strike app
 
-## Getting Started
+The web app for Strike: trade the live hour, hedge a Phoenix perp, sell or claim positions, and check
+every settled round against its Pyth prices. Next.js 16 (App Router), Tailwind v4, Solana wallet
+adapter.
 
-First, run the development server:
+## Run
 
-```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+```sh
+pnpm install                                   # from the repo root
+pnpm -F @strike/sdk build                      # the app imports the SDK's build
+PYTH_API_KEY=... pnpm -F @strike/app dev       # http://localhost:3000
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+| Variable | Where | Purpose |
+|---|---|---|
+| `PYTH_API_KEY` | server only | Hermes key for `/api/prices`. Never give it a `NEXT_PUBLIC_` name |
+| `NEXT_PUBLIC_RPC_URL` | browser | Solana RPC for the wallet's transactions. Defaults to public devnet |
+| `RPC_URL` | server | RPC for `/api/board`. Defaults to public devnet |
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+## Pages
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+| Route | What |
+|---|---|
+| `/` | The live round per asset: question, hour dial, bet panel with an exact quote, Phoenix hedge panel |
+| `/portfolio` | The wallet's positions: sell before the hour ends, claim after it settles |
+| `/rounds` | Settled rounds with strike, close, Pyth publish times and explorer links |
 
-## Learn More
+## Server routes
 
-To learn more about Next.js, take a look at the following resources:
+| Route | Reads |
+|---|---|
+| `GET /api/board` | Config, assets, rounds, treasury balances and each round's pm-AMM pool (cached 5 s) |
+| `GET /api/prices` | Latest Hermes price per asset, with the server-side key |
+| `GET /api/phoenix?wallet=` | The wallet's open Phoenix perp positions (Solana mainnet) |
+| `POST /api/faucet` | Devnet only: asks the pm-AMM faucet for test USDC |
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+## How trades are built
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+The browser builds every transaction with `@strike/sdk/browser` and the wallet signs it. Before a buy or
+a sale the app simulates the swap (`lib/tx.ts` `quoteSwap`) and sets the minimum output 2% under the
+simulated amount, so the number shown is the number the pool will pay or the trade is rejected.
 
-## Deploy on Vercel
+## Checks
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+```sh
+pnpm -F @strike/app lint    # eslint and tsc
+pnpm -F @strike/app test    # vitest: formatting, token decoding, error messages
+pnpm -F @strike/app build
+```
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+`AGENTS.md` tells coding agents to read the bundled Next.js docs before changing code: this Next.js
+version differs from older ones.
