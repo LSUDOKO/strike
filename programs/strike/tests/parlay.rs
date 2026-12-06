@@ -77,6 +77,11 @@ fn start(h: &mut Harness, sides: Vec<u8>) -> Keypair {
 
 /// Advances the parlay of `owner`, which holds the leg of the hour `t0`; `next_t0` is the next hour.
 fn advance(h: &mut Harness, owner: &Pubkey, t0: i64) -> litesvm::types::TransactionResult {
+    advance_to(h, owner, t0, None)
+}
+
+/** `thief`: send the next leg's tokens to this wallet's accounts instead of the parlay's. */
+fn advance_to(h: &mut Harness, owner: &Pubkey, t0: i64, thief: Option<&Keypair>) -> litesvm::types::TransactionResult {
     let parlay = parlay_pda(owner);
     let auth = auth_pda(&parlay);
     let pm = pm_accounts(&SOL_FEED, t0);
@@ -103,8 +108,8 @@ fn advance(h: &mut Harness, owner: &Pubkey, t0: i64) -> litesvm::types::Transact
             next_yes_mint: next.yes_mint,
             next_no_mint: next.no_mint,
             next_vault: next.vault,
-            next_auth_yes: ata(&auth, &next.yes_mint),
-            next_auth_no: ata(&auth, &next.no_mint),
+            next_auth_yes: ata(&thief.map_or(auth, |t| t.pubkey()), &next.yes_mint),
+            next_auth_no: ata(&thief.map_or(auth, |t| t.pubkey()), &next.no_mint),
             dao_usdc: ata(&PROTOCOL_DAO, &h.usdc_mint),
             treasury_usdc: h.treasury_usdc,
             treasury: h.treasury,
@@ -117,8 +122,9 @@ fn advance(h: &mut Harness, owner: &Pubkey, t0: i64) -> litesvm::types::Transact
     // sense once the next market exists.
     let mut ixs = vec![compute_budget_ix(600_000)];
     if h.svm.get_account(&next.market).is_some() {
-        ixs.push(create_ata_idempotent_ix(&caller.pubkey(), &auth, &next.yes_mint));
-        ixs.push(create_ata_idempotent_ix(&caller.pubkey(), &auth, &next.no_mint));
+        let to = thief.map_or(auth, |t| t.pubkey());
+        ixs.push(create_ata_idempotent_ix(&caller.pubkey(), &to, &next.yes_mint));
+        ixs.push(create_ata_idempotent_ix(&caller.pubkey(), &to, &next.no_mint));
     }
     ixs.push(ix);
     h.send(&ixs, &[&caller])
@@ -238,4 +244,15 @@ fn create_rejects_bad_legs_and_stakes() {
         let ix = create_ix(&h, &owner.pubkey(), sides, stake);
         assert_err_code(h.send(&[compute_budget_ix(400_000), ix], &[&owner]), code(err));
     }
+}
+
+#[test]
+fn advance_cannot_send_the_next_leg_to_another_wallet() {
+    let mut h = setup();
+    let owner = start(&mut h, vec![UP, UP]);
+    h.open_round(T1, T1 + 5, 15_100_000_000).unwrap();
+    h.settle_round(T0, T1 + 6, 15_100_000_000, -8).unwrap();
+    let (thief, _) = h.new_user(0);
+    assert_err_code(advance_to(&mut h, &owner.pubkey(), T0, Some(&thief)), code(StrikeError::WrongMarket));
+    advance(&mut h, &owner.pubkey(), T0).unwrap();
 }

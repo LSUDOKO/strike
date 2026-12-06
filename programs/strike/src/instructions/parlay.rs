@@ -11,7 +11,7 @@
 //! `PARLAY_BUY_WINDOW_SECS` of its round and at no worse than `PARLAY_MAX_PRICE_BPS`.
 
 use anchor_lang::prelude::*;
-use anchor_spl::associated_token::AssociatedToken;
+use anchor_spl::associated_token::{get_associated_token_address, AssociatedToken};
 use anchor_spl::token::{self, Mint, Token, TokenAccount, Transfer};
 
 use crate::constants::*;
@@ -339,6 +339,19 @@ pub fn handle_advance_parlay(ctx: Context<AdvanceParlay>) -> Result<()> {
         return Ok(());
     }
 
+    // pm-AMM checks the mints and vault against the market but its IDL does not show that it checks
+    // who owns the token accounts, so the tokens must land in the parlay's own accounts.
+    let auth_key = ctx.accounts.auth.key();
+    require_keys_eq!(
+        ctx.accounts.next_auth_yes.key(),
+        get_associated_token_address(&auth_key, &ctx.accounts.next_yes_mint.key()),
+        StrikeError::WrongMarket
+    );
+    require_keys_eq!(
+        ctx.accounts.next_auth_no.key(),
+        get_associated_token_address(&auth_key, &ctx.accounts.next_no_mint.key()),
+        StrikeError::WrongMarket
+    );
     let side = ctx.accounts.parlay.sides[next_leg];
     let a = &ctx.accounts;
     swap(
