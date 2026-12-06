@@ -23,7 +23,7 @@ jobs:
           sh -c "$(curl -sSfL https://release.anza.xyz/v4.0.2/install)"
           echo "$HOME/.local/share/solana/install/active_release/bin" >> "$GITHUB_PATH"
       - name: Build program (SBPF v3)
-        run: cargo build-sbf --manifest-path programs/strike/Cargo.toml --arch v3 --sbf-out-dir target/deploy
+        run: cargo build-sbf --manifest-path programs/strike/Cargo.toml --arch v3 --tools-version v1.57 --sbf-out-dir target/deploy
       - name: Test
         run: cargo test -p strike
 
