@@ -26,6 +26,7 @@ export interface Keeper {
   markers: { at: number; short: string[]; vol: string[] };
   /** Live parlays, read with the markers and on every tick of an hour's first minutes. */
   parlays: PlanParlay[];
+  parlaysAt: number;
 }
 
 /** Public devnet RPC rate-limits getProgramAccounts; the markers need not be read every tick. */
@@ -43,6 +44,7 @@ export function createKeeper(env: Env, log = (e: Record<string, unknown>) => con
     lastHeartbeat: 0,
     markers: { at: 0, short: [], vol: [] },
     parlays: [],
+    parlaysAt: 0,
   };
 }
 
@@ -56,11 +58,17 @@ export async function tick(k: Keeper): Promise<Action[]> {
     const [short, vol] = await Promise.all([k.client.fetchShortFeeds(), k.client.fetchVolFeeds()]);
     k.markers = { at: nowSecs, short, vol };
   }
-  // Parlays must advance inside the next round's first 300 s, so read them often then.
-  if (refresh || nowSecs % 3600 < 400) {
-    k.parlays = (await k.client.fetchParlays())
-      .filter((p) => p.account.status === 0)
-      .map((p) => ({ address: p.publicKey.toBase58(), feedId: bytesToHex(p.account.feeds[p.account.leg]), t0: p.account.t0.toNumber() }));
+  // Parlays must advance inside the next round's first 300 s, so read them every minute then. A failed
+  // read keeps the last list: it must never cost the hour's opens.
+  if (refresh || (nowSecs % 3600 < 400 && nowSecs - k.parlaysAt >= 60)) {
+    k.parlaysAt = nowSecs;
+    try {
+      k.parlays = (await k.client.fetchParlays())
+        .filter((p) => p.account.status === 0)
+        .map((p) => ({ address: p.publicKey.toBase58(), feedId: bytesToHex(p.account.feeds[p.account.leg]), t0: p.account.t0.toNumber() }));
+    } catch (err) {
+      k.log({ event: "parlays_read_failed", error: (err as Error).message });
+    }
   }
   const { short: shortFeeds, vol: volFeeds } = k.markers;
   const [assets, rounds, lamports, usdc] = await Promise.all([
