@@ -7,7 +7,7 @@
     "build": "next build",
     "start": "next start",
     "lint": "eslint && tsc --noEmit --incremental false",
-    "test": "echo \"no app unit tests\""
+    "test": "vitest run"
   },
   "dependencies": {
     "@solana/spl-token": "^0.4.15",
@@ -29,7 +29,8 @@
     "eslint": "^10",
     "eslint-config-next": "16.5.0",
     "tailwindcss": "4.3.3",
-    "typescript": "^5"
+    "typescript": "^5",
+    "vitest": "^5.1.2"
   },
   "packageManager": "pnpm@11.11.0"
 }
