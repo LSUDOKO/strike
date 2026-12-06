@@ -35,4 +35,8 @@ pub mod strike {
     pub fn set_asset_active(ctx: Context<SetAssetActive>, active: bool) -> Result<()> {
         instructions::set_asset_active::handle_set_asset_active(ctx, active)
     }
+
+    pub fn withdraw_treasury(ctx: Context<WithdrawTreasury>, amount: u64) -> Result<()> {
+        instructions::withdraw_treasury::handle_withdraw_treasury(ctx, amount)
+    }
 }
