@@ -12,6 +12,12 @@ describe("liveRounds", () => {
     expect(out[0].modelUp).toBeCloseTo(0.8408, 2); // one sigma above the strike
   });
 
+  it("prices a volatility round as a move past the band either way", () => {
+    const out = liveRounds({ rounds: [{ ...round, vol: true }] }, { SOL: { price: 60 } }, { SOL: 0.006 }, 3600);
+    expect(out[0].question).toContain("more than 0.4% away");
+    expect(out[0].modelUp).toBeCloseTo(0.506, 2); // 2 * (1 - Phi(0.4 / 0.6))
+  });
+
   it("leaves the model empty without a price or volatility", () => {
     expect(liveRounds({ rounds: [round] }, {}, {}, 4000)[0].modelUp).toBeNull();
   });
