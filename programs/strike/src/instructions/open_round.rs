@@ -4,12 +4,13 @@ use pyth_solana_receiver_sdk::price_update::PriceUpdateV2;
 
 use crate::constants::*;
 use crate::error::StrikeError;
-use crate::oracle::{first_price_at_or_after, market_id_for};
+use crate::oracle::{first_price_at_or_after, market_id_for, open_price_bps};
+use pyth_solana_receiver_sdk::price_update::VerificationLevel;
 use crate::pm_amm::{self, program::PmAmm};
 use crate::state::*;
 
-/// pm-AMM opens every round at 50% YES.
-const INITIAL_PRICE_BPS: u16 = 5000;
+/// A spot price older than this cannot set the opening price.
+const MAX_SPOT_AGE_SECS: i64 = 30;
 
 #[derive(Accounts)]
 #[instruction(t0: i64)]
@@ -35,6 +36,10 @@ pub struct OpenRound<'info> {
 
     /// Owner is checked by Anchor: only the Pyth receiver can write these.
     pub price_update: Box<Account<'info, PriceUpdateV2>>,
+
+    /// Optional recent price of the same feed. With it the pool opens at the fair price instead of
+    /// 50%, so the first trader cannot take the move since `t0` from the treasury.
+    pub spot_update: Option<Box<Account<'info, PriceUpdateV2>>>,
 
     #[account(mut, seeds = [TREASURY_SEED], bump = config.treasury_bump)]
     pub treasury: SystemAccount<'info>,
@@ -100,6 +105,18 @@ pub fn handle_open_round(ctx: Context<OpenRound>, t0: i64, salt: u64) -> Result<
     let strike = first_price_at_or_after(&ctx.accounts.price_update, &asset.feed_id, t0)?;
     let market_id = market_id_for(&asset.feed_id, t0, salt);
 
+    let initial_price_bps = match &ctx.accounts.spot_update {
+        None => 5_000,
+        Some(spot) => {
+            let msg = &spot.price_message;
+            require!(spot.verification_level == VerificationLevel::Full, StrikeError::NotFullyVerified);
+            require!(msg.feed_id == asset.feed_id, StrikeError::WrongFeed);
+            require!(msg.publish_time >= strike.publish_time, StrikeError::PriceTooEarly);
+            require!(now - msg.publish_time <= MAX_SPOT_AGE_SECS, StrikeError::SpotTooOld);
+            open_price_bps(msg.price, msg.exponent, strike.price, strike.expo)
+        }
+    };
+
     let treasury_seeds: &[&[u8]] = &[TREASURY_SEED, &[config.treasury_bump]];
     let signer = &[treasury_seeds];
     let a = &ctx.accounts;
@@ -126,7 +143,7 @@ pub fn handle_open_round(ctx: Context<OpenRound>, t0: i64, salt: u64) -> Result<
         market_id,
         end_ts,
         market_name(&asset.symbol, t0),
-        INITIAL_PRICE_BPS,
+        initial_price_bps,
     )?;
 
     pm_amm::cpi::deposit_liquidity(

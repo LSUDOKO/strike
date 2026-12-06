@@ -38,4 +38,6 @@ pub enum StrikeError {
     AlreadyRecycled,
     #[msg("Too late to open this round")]
     OpenWindowClosed,
+    #[msg("Spot price is too old to set the opening price")]
+    SpotTooOld,
 }

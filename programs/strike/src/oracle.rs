@@ -36,6 +36,25 @@ pub fn market_id_for(feed_id: &[u8; 32], t0: i64, salt: u64) -> u64 {
     u64::from_le_bytes(h.to_bytes()[..8].try_into().unwrap())
 }
 
+/// Hourly volatility the opening price assumes, in parts per million (0.6%).
+pub const OPEN_VOL_PPM: i128 = 6_000;
+/// The opening price never leaves this band: pm-AMM deposits far from 50% cost too much compute.
+pub const OPEN_BPS_MIN: i128 = 2_000;
+pub const OPEN_BPS_MAX: i128 = 8_000;
+
+/// Opening probability of Up in basis points, from how far `spot` has moved from `strike`.
+///
+/// For a driftless walk P(Up) = Phi(ln(S/K) / sigma). Near the money Phi(z) is 0.5 + z / sqrt(2 pi)
+/// and ln(S/K) is (S - K) / K, so the shift from 50% is 3989 bps per sigma of move. Prices with
+/// different exponents, or a non-positive strike, fall back to 50%.
+pub fn open_price_bps(spot: i64, spot_expo: i32, strike: i64, strike_expo: i32) -> u16 {
+    if spot_expo != strike_expo || strike <= 0 || spot <= 0 {
+        return 5_000;
+    }
+    let move_ppm = (spot as i128 - strike as i128) * 1_000_000 / strike as i128;
+    (5_000 + move_ppm * 3_989 / OPEN_VOL_PPM).clamp(OPEN_BPS_MIN, OPEN_BPS_MAX) as u16
+}
+
 /// Compares `a * 10^a_expo` with `b * 10^b_expo` exactly.
 pub fn compare_prices(a: i64, a_expo: i32, b: i64, b_expo: i32) -> Result<Ordering> {
     let scale = |v: i64, by: i32| -> Option<i128> { 10i128.checked_pow(by as u32)?.checked_mul(v as i128) };
@@ -112,6 +131,16 @@ mod tests {
         assert_eq!(market_id_for(&sol, 1_796_576_400, 0), MARKET_ID_VECTOR);
         assert_ne!(market_id_for(&sol, 1_796_576_400, 0), market_id_for(&sol, 1_796_580_000, 0));
         assert_ne!(market_id_for(&sol, 1_796_576_400, 0), market_id_for(&sol, 1_796_576_400, 1));
+    }
+
+    #[test]
+    fn open_price_follows_the_move_since_the_strike() {
+        assert_eq!(open_price_bps(60_000, -3, 60_000, -3), 5_000);
+        assert_eq!(open_price_bps(60_060, -3, 60_000, -3), 5_664); // +0.1% is a sixth of a sigma
+        assert_eq!(open_price_bps(59_940, -3, 60_000, -3), 4_336);
+        assert_eq!(open_price_bps(66_000, -3, 60_000, -3), 8_000); // clamped
+        assert_eq!(open_price_bps(50_000, -3, 60_000, -3), 2_000);
+        assert_eq!(open_price_bps(60_060, -2, 60_000, -3), 5_000); // exponents differ: no guess
     }
 
     #[test]
