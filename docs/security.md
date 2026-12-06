@@ -46,6 +46,16 @@ flight the opener sends another salt; the keeper draws a new one on every try. T
 still keyed by feed and hour, so there is one round per hour whatever the salt. Test
 `open_round_survives_a_squatted_market_id`; deployed to devnet in slot 530097968.
 
+### Design: round kind and length are part of the round's address
+
+15-minute rounds add their length to the Round seeds and volatility rounds add a kind byte. Settle and
+recycle rebuild the seeds from the round's own `t0`/`end_ts` and from the `kind` argument, so a round
+cannot be settled under the other rule: a volatility round passed as directional fails `ConstraintSeeds`
+(test `a_volatility_round_cannot_be_settled_as_directional`). The length seed is keyed on the short
+length constant, not on the config, so the config can never move an existing round's address, and a
+config may not use the short length. Both kinds need an admin-created marker account per asset
+(`ShortSeries`, `VolSeries`) because the treasury pays rent and seed for every round anyone opens.
+
 ### Open: `initialize_config` is first come, first served (low, deployment)
 
 The config lives at a fixed address and whoever initialises it becomes the admin. On a fresh deployment
@@ -68,6 +78,10 @@ is the stricter fix and should be made before mainnet.
   pool at 50% plus 3989 bps per 0.6% of move since the strike, clamped to 20-80%, so the first trader no
   longer takes that move from the treasury. The 0.6% hourly volatility is a constant, not measured, the
   opener may pick any update from the last 30 s, and an opener may still omit the price and open at 50%.
+
+- **Volatility rounds open at 50%.** The 0.40% band is a coin flip at 0.6% hourly volatility, which
+  fits SOL. BTC and ETH move less, so for them a move past the band is less likely than 50% and early
+  traders of Stays would take edge from the seed. Volatility rounds are enabled for SOL only.
 
 ## Found while testing, not security
 
