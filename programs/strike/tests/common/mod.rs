@@ -367,3 +367,128 @@ impl Harness {
         self.send(&[compute_budget_ix(400_000), ix], &[&keeper])
     }
 }
+
+// ---------- trading and recycling ----------
+
+pub const PROTOCOL_DAO: Pubkey = anchor_lang::pubkey!("4qXyczAr5DuBVaHUwmZT5Xt6hgQ6RwqBYcFGtrv8QEph");
+
+pub fn ata(owner: &Pubkey, mint: &Pubkey) -> Pubkey {
+    get_associated_token_address(owner, mint)
+}
+
+/// Associated Token Account `CreateIdempotent`.
+pub fn create_ata_idempotent_ix(payer: &Pubkey, owner: &Pubkey, mint: &Pubkey) -> Instruction {
+    use anchor_lang::solana_program::instruction::AccountMeta;
+    Instruction {
+        program_id: associated_token::ID,
+        accounts: vec![
+            AccountMeta::new(*payer, true),
+            AccountMeta::new(ata(owner, mint), false),
+            AccountMeta::new_readonly(*owner, false),
+            AccountMeta::new_readonly(*mint, false),
+            AccountMeta::new_readonly(system_program::ID, false),
+            AccountMeta::new_readonly(anchor_spl::token::ID, false),
+        ],
+        data: vec![1],
+    }
+}
+
+impl Harness {
+    /// User buys UP (`up = true`) or DOWN on the SOL round at `t0` with `usdc` raw units.
+    pub fn buy(&mut self, user: &Keypair, t0: i64, up: bool, usdc: u64) -> TransactionResult {
+        use strike::pm_amm::types::SwapDirection;
+        let pm = pm_accounts(&SOL_FEED, t0);
+        let payer = user.pubkey();
+        let dao_usdc = ata(&PROTOCOL_DAO, &self.usdc_mint);
+        let ixs = vec![
+            create_ata_idempotent_ix(&payer, &payer, &pm.yes_mint),
+            create_ata_idempotent_ix(&payer, &payer, &pm.no_mint),
+            create_ata_idempotent_ix(&payer, &PROTOCOL_DAO, &self.usdc_mint),
+            Instruction::new_with_bytes(
+                PM_AMM_ID,
+                &strike::pm_amm::client::args::Swap {
+                    direction: if up { SwapDirection::UsdcToYes } else { SwapDirection::UsdcToNo },
+                    amount_in: usdc,
+                    min_output: 1,
+                }
+                .data(),
+                strike::pm_amm::client::accounts::Swap {
+                    signer: payer,
+                    market: pm.market,
+                    collateral_mint: self.usdc_mint,
+                    yes_mint: pm.yes_mint,
+                    no_mint: pm.no_mint,
+                    vault: pm.vault,
+                    user_collateral: ata(&payer, &self.usdc_mint),
+                    user_yes: ata(&payer, &pm.yes_mint),
+                    user_no: ata(&payer, &pm.no_mint),
+                    dao_usdc,
+                    creator_usdc: Some(self.treasury_usdc),
+                    token_program: anchor_spl::token::ID,
+                }
+                .to_account_metas(None),
+            ),
+        ];
+        self.send(&ixs, &[user])
+    }
+
+    /// User redeems their winning tokens for USDC.
+    pub fn claim(&mut self, user: &Keypair, t0: i64) -> TransactionResult {
+        let pm = pm_accounts(&SOL_FEED, t0);
+        let payer = user.pubkey();
+        let ix = Instruction::new_with_bytes(
+            PM_AMM_ID,
+            &strike::pm_amm::client::args::ClaimWinnings { amount: 0 }.data(),
+            strike::pm_amm::client::accounts::ClaimWinnings {
+                signer: payer,
+                market: pm.market,
+                collateral_mint: self.usdc_mint,
+                yes_mint: pm.yes_mint,
+                no_mint: pm.no_mint,
+                vault: pm.vault,
+                user_yes: ata(&payer, &pm.yes_mint),
+                user_no: ata(&payer, &pm.no_mint),
+                user_collateral: ata(&payer, &self.usdc_mint),
+                token_program: anchor_spl::token::ID,
+            }
+            .to_account_metas(None),
+        );
+        self.send(&[ix], &[user])
+    }
+
+    pub fn recycle_round_ixs(&self, payer: &Pubkey, feed_id: [u8; 32], t0: i64) -> Vec<Instruction> {
+        let pm = pm_accounts(&feed_id, t0);
+        vec![
+            compute_budget_ix(400_000),
+            create_ata_idempotent_ix(payer, &self.treasury, &pm.yes_mint),
+            create_ata_idempotent_ix(payer, &self.treasury, &pm.no_mint),
+            Instruction::new_with_bytes(
+                strike::id(),
+                &strike::instruction::RecycleRound {}.data(),
+                strike::accounts::RecycleRound {
+                    config: self.config,
+                    round: round_pda(&feed_id, t0),
+                    treasury: self.treasury,
+                    treasury_usdc: self.treasury_usdc,
+                    treasury_yes: ata(&self.treasury, &pm.yes_mint),
+                    treasury_no: ata(&self.treasury, &pm.no_mint),
+                    pm_market: pm.market,
+                    collateral_mint: self.usdc_mint,
+                    yes_mint: pm.yes_mint,
+                    no_mint: pm.no_mint,
+                    pm_vault: pm.vault,
+                    lp_position: pm.lp_position,
+                    pm_amm_program: PM_AMM_ID,
+                    token_program: anchor_spl::token::ID,
+                }
+                .to_account_metas(None),
+            ),
+        ]
+    }
+
+    pub fn recycle_round(&mut self, t0: i64) -> TransactionResult {
+        let (keeper, _) = self.new_user(0);
+        let ixs = self.recycle_round_ixs(&keeper.pubkey(), SOL_FEED, t0);
+        self.send(&ixs, &[&keeper])
+    }
+}
