@@ -7,6 +7,8 @@ import "./globals.css";
 const archivo = Archivo({ subsets: ["latin"], axes: ["wdth"], variable: "--font-archivo" });
 
 export const metadata: Metadata = {
+  // Absolute URLs for link previews; Vercel sets the production host.
+  metadataBase: new URL(process.env.VERCEL_PROJECT_PRODUCTION_URL ? `https://${process.env.VERCEL_PROJECT_PRODUCTION_URL}` : "http://localhost:3000"),
   title: "Strike: hourly crypto up/down markets on Solana",
   description:
     "Bet whether SOL, BTC or ETH ends the hour above where it started. Markets run on the pm-AMM and settle on-chain from Pyth.",
