@@ -16,6 +16,7 @@
     "@solana/wallet-adapter-react-ui": "^0.9.40",
     "@solana/web3.js": "^1.99.0",
     "@strike/sdk": "workspace:*",
+    "@vercel/analytics": "^2.0.1",
     "next": "16.5.0",
     "react": "19.3.1",
     "react-dom": "19.3.1",

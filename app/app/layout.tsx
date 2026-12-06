@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { Analytics } from "@vercel/analytics/next";
 import { Archivo } from "next/font/google";
 import { Header } from "@/components/header";
 import { Providers } from "@/components/providers";
@@ -22,6 +23,7 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
           <Header />
           <main className="mx-auto max-w-6xl px-5 pb-20 sm:px-8">{children}</main>
         </Providers>
+        <Analytics />
       </body>
     </html>
   );
