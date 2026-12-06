@@ -8,6 +8,9 @@ import { RoundList } from "./round-list";
 import { HedgePanel } from "./hedge-panel";
 import { TradePanel, type Side } from "./trade-panel";
 
+/** Length of the optional short rounds (SHORT_ROUND_SECS in the program). */
+const QUARTER = 900;
+
 export function TradeBoard() {
   const { data: board, error } = useBoard();
   const { data: prices } = usePrices();
@@ -16,21 +19,27 @@ export function TradeBoard() {
   const [symbol, setSymbol] = useState("SOL");
   const [side, setSide] = useState<Side>("up");
   const [amount, setAmount] = useState("10");
+  const [length, setLength] = useState<"hour" | "quarter">("hour");
 
   if (!board || now === 0) return <p className="py-24 text-muted">{error ?? "Loading rounds from devnet…"}</p>;
 
-  const rounds = board.rounds.filter((r) => r.symbol === symbol);
+  const ofSymbol = board.rounds.filter((r) => r.symbol === symbol);
+  const hasQuarter = ofSymbol.some((r) => r.endTs - r.t0 === QUARTER);
+  const secs = hasQuarter && length === "quarter" ? QUARTER : board.roundSecs;
+  const rounds = ofSymbol.filter((r) => r.endTs - r.t0 === secs);
   const live = rounds.find((r) => r.t0 <= now && now < r.endTs);
   const ending = rounds.find((r) => r.status === "open" && now >= r.endTs);
   const finished = rounds.filter((r) => r.status !== "open");
-  const nextHour = (Math.floor(now / board.roundSecs) + 1) * board.roundSecs;
+  const nextHour = (Math.floor(now / secs) + 1) * secs;
   const price = prices?.[symbol]?.price ?? null;
 
   return (
     <>
       <div role="tablist" aria-label="Asset" className="mt-6 grid grid-cols-3 gap-2 sm:max-w-xl">
         {board.assets.map((a) => {
-          const r = board.rounds.find((x) => x.symbol === a.symbol && x.t0 <= now && now < x.endTs);
+          const r = board.rounds.find(
+            (x) => x.symbol === a.symbol && x.endTs - x.t0 === board.roundSecs && x.t0 <= now && now < x.endTs,
+          );
           const on = a.symbol === symbol;
           return (
             <button
@@ -51,6 +60,22 @@ export function TradeBoard() {
           );
         })}
       </div>
+
+      {hasQuarter && (
+        <div role="tablist" aria-label="Round length" className="mt-3 inline-flex rounded-full bg-card p-1 text-sm font-semibold">
+          {(["hour", "quarter"] as const).map((l) => (
+            <button
+              key={l}
+              role="tab"
+              aria-selected={length === l}
+              onClick={() => setLength(l)}
+              className={`rounded-full px-4 py-1.5 ${length === l ? "bg-ink text-paper" : "text-muted hover:text-ink"}`}
+            >
+              {l === "hour" ? "1 hour" : "15 minutes"}
+            </button>
+          ))}
+        </div>
+      )}
 
       {live ? (
         <div className="mt-10 grid items-start gap-10 md:grid-cols-[1fr_380px]">
@@ -119,7 +144,7 @@ export function TradeBoard() {
           <p className="mt-4 text-[17px] leading-relaxed text-muted">
             {ending
               ? `Waiting for the first Pyth price at or after ${hourUtc(ending.endTs)}. Anyone can settle the round once it is published; the keeper usually does within a minute.`
-              : `Rounds open in the first two minutes of each hour. The next ${symbol} round opens at ${hourUtc(nextHour)}, in ${countdown(nextHour - now)}.`}
+              : `Rounds open in the first two minutes of each ${secs === QUARTER ? "quarter hour" : "hour"}. The next ${symbol} round opens at ${hourUtc(nextHour)}, in ${countdown(nextHour - now)}.`}
           </p>
         </div>
       )}
