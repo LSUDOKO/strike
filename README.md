@@ -45,6 +45,13 @@ The pool starts at 50% but the strike is the price at `t0`. A round opened at 10
 buy the side the price had already moved toward, out of the treasury's seed. `open_round` therefore
 fails with `OpenWindowClosed` more than 120 s after `t0`; a missed hour is skipped.
 
+## Hedging a perp
+
+Phoenix perp traders can hedge an open SOL, BTC or ETH position for the hour. The trade page reads the
+wallet's Phoenix positions, shows what a 1% move against the position costs, and fills in a bet on the
+other side sized to pay that back if the hour closes against it. It is a downside hedge that pays on the
+price at the end of the hour, not on moves inside it.
+
 ## Why the pm-AMM
 
 An Up/Down round is the pm-AMM paper's model case: the outcome is the sign of a score (price minus
@@ -77,7 +84,7 @@ P = Φ((y − x) / (L₀·√(T − t))) straight from the pool's reserves.
 | `programs/strike` | Anchor program: config, assets, `open_round`, `settle_round`, `recycle_round`; LiteSVM tests against the real pm-AMM and Metaplex binaries |
 | `sdk` | TypeScript: PDAs, market ids, Anchor client, pm-AMM market decoding, swap and claim builders, Hermes helpers |
 | `keeper` | Opens, settles and recycles rounds every 15 s; posts Pyth updates from Hermes |
-| `app` | Next.js app: trade the live hour, see positions and claim, browse settled rounds |
+| `app` | Next.js app: trade the live hour, hedge a Phoenix perp, see positions and claim, browse settled rounds |
 | `deployments/devnet.json` | Program, config, treasury and asset addresses |
 | `docs/design.md` | Design spec |
 

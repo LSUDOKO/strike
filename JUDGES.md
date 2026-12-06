@@ -19,6 +19,7 @@ The SOL round of 6 Dec 2026, 10:00–11:00 UTC, is followed through its whole li
 | The admin cannot pick an outcome; only Strike's program can resolve | `settle_round.rs`; admin instructions in `update_config.rs`, `add_asset.rs`, `set_asset_active.rs`, `withdraw_treasury.rs` | Tests `anyone_can_settle_but_not_resolve_directly`, `non_admin_cannot_update_config`, `non_admin_cannot_withdraw_treasury`. Qualifier: the upgrade authority (README, Trust) |
 | The keeper only sends permissionless instructions and skips what it cannot afford | `keeper/src/plan.ts` `planActions` | `pnpm -F @strike/keeper test` (planner cases incl. backlog, treasury floor and open window) |
 | The app quotes exact payouts by simulating the swap | `app/components/trade-panel.tsx` | Run the app, connect a devnet wallet, enter an amount: the quote loses "(estimate)" |
+| Perp traders get a hedge sized from their Phoenix position | `sdk/src/hedge.ts` `suggestHedge`; `app/app/api/phoenix/route.ts`; `app/components/hedge-panel.tsx` | `pnpm -F @strike/sdk test` (`hedge.test.ts`: long → Down, short → Up, sized to repay a 1% move) |
 | The Hermes API key never reaches the browser | `app/app/api/prices/route.ts` | `grep -r PYTH_API_KEY app/components app/lib/hooks.ts` finds nothing |
 
-Test suites: `cargo test -p strike` (41), `pnpm -F @strike/sdk test` (12), `pnpm -F @strike/keeper test` (13).
+Test suites: `cargo test -p strike` (41), `pnpm -F @strike/sdk test` (16), `pnpm -F @strike/keeper test` (13).
