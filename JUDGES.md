@@ -23,4 +23,4 @@ The SOL round of 6 Dec 2026, 10:00–11:00 UTC, is followed through its whole li
 | Perp traders get a hedge sized from their Phoenix position | `sdk/src/hedge.ts` `suggestHedge`; `app/app/api/phoenix/route.ts`; `app/components/hedge-panel.tsx` | `pnpm -F @strike/sdk test` (`hedge.test.ts`: long → Down, short → Up, sized to repay a 1% move) |
 | The Hermes API key never reaches the browser | `app/app/api/prices/route.ts` | `grep -r PYTH_API_KEY app/components app/lib/hooks.ts` finds nothing |
 
-Test suites: `cargo test -p strike` (41), `pnpm -F @strike/sdk test` (16), `pnpm -F @strike/keeper test` (13).
+Test suites: `cargo test -p strike` (41), `pnpm -F @strike/sdk test` (16), `pnpm -F @strike/keeper test` (15), `pnpm -F @strike/app test` (10).
