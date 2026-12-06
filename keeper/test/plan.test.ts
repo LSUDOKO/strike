@@ -82,9 +82,9 @@ describe("planActions", () => {
     expect(actions.map((a) => a.kind).sort()).toEqual(["recycle", "settle"]);
   });
 
-  it("orders recycles first so freed funds can open new rounds", () => {
+  it("orders opens first: they are the only action with a deadline", () => {
     const rounds = [round(SOL, T0 - H, "open"), round(SOL, T0 - 2 * H, "settled")];
-    expect(planActions(input({ rounds })).map((a) => a.kind)).toEqual(["recycle", "settle", "open"]);
+    expect(planActions(input({ rounds })).map((a) => a.kind)).toEqual(["open", "settle", "recycle"]);
   });
 });
 

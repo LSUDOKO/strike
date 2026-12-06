@@ -34,28 +34,29 @@ export const HERMES_DELAY_SECS = 5;
 export const OPEN_WINDOW_SECS = 100;
 
 /**
- * Recycles first (they free treasury funds), then settles, then opens the current round per
- * active asset inside its open window. Missed hours are skipped, not backfilled.
+ * Opens come first: they are the only action with a deadline, and a round that misses its window is
+ * skipped for the hour. Then settles, then recycles. Missed hours are not backfilled.
  */
 export function planActions(input: PlanInput): Action[] {
   const { assets, rounds, now, roundSecs, roundCost } = input;
   const actions: Action[] = [];
 
-  for (const r of rounds) if (r.status === "settled") actions.push({ kind: "recycle", feedId: r.feedId, t0: r.t0 });
+  const t0 = Math.floor(now / roundSecs) * roundSecs;
+  if (now >= t0 + HERMES_DELAY_SECS && now <= t0 + OPEN_WINDOW_SECS) {
+    let { lamports, usdc } = input.treasury;
+    for (const a of assets) {
+      if (!a.active || rounds.some((r) => r.feedId === a.feedId && r.t0 === t0)) continue;
+      if (lamports < roundCost.lamports || usdc < roundCost.usdc) break;
+      lamports -= roundCost.lamports;
+      usdc -= roundCost.usdc;
+      actions.push({ kind: "open", feedId: a.feedId, t0 });
+    }
+  }
+
   for (const r of rounds) {
     if (r.status === "open" && now >= r.endTs + HERMES_DELAY_SECS) actions.push({ kind: "settle", feedId: r.feedId, t0: r.t0 });
   }
-
-  const t0 = Math.floor(now / roundSecs) * roundSecs;
-  if (now < t0 + HERMES_DELAY_SECS || now > t0 + OPEN_WINDOW_SECS) return actions;
-  let { lamports, usdc } = input.treasury;
-  for (const a of assets) {
-    if (!a.active || rounds.some((r) => r.feedId === a.feedId && r.t0 === t0)) continue;
-    if (lamports < roundCost.lamports || usdc < roundCost.usdc) break;
-    lamports -= roundCost.lamports;
-    usdc -= roundCost.usdc;
-    actions.push({ kind: "open", feedId: a.feedId, t0 });
-  }
+  for (const r of rounds) if (r.status === "settled") actions.push({ kind: "recycle", feedId: r.feedId, t0: r.t0 });
   return actions;
 }
 
