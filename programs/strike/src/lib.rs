@@ -37,6 +37,10 @@ pub mod strike {
         instructions::set_asset_active::handle_set_asset_active(ctx, active)
     }
 
+    pub fn open_round(ctx: Context<OpenRound>, t0: i64) -> Result<()> {
+        instructions::open_round::handle_open_round(ctx, t0)
+    }
+
     pub fn withdraw_treasury(ctx: Context<WithdrawTreasury>, amount: u64) -> Result<()> {
         instructions::withdraw_treasury::handle_withdraw_treasury(ctx, amount)
     }
