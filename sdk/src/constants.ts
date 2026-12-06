@@ -28,6 +28,10 @@ export type Symbol = keyof typeof FEEDS;
 export const DEFAULT_ROUND_SECS = 3600;
 /** Optional shorter rounds, opened for assets the admin marked with a ShortSeries. */
 export const SHORT_ROUND_SECS = 900;
+/** Round kinds: Up/Down on the strike, or a move of more than VOL_BAND_BPS either way. */
+export const KIND = { direction: 0, volatility: 1 } as const;
+export type RoundKind = (typeof KIND)[keyof typeof KIND];
+export const VOL_BAND_BPS = 40;
 /** pm-AMM rejects markets with 300 s or less left. */
 export const MIN_TRADING_SECS = 300;
 

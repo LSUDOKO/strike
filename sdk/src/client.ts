@@ -20,7 +20,7 @@ import type { Strike } from "./idl/strike.js";
 import { encodeSymbol } from "./bytes.js";
 import { DEFAULT_ROUND_SECS, METAPLEX_PROGRAM_ID, PM_AMM_PROGRAM_ID, SHORT_ROUND_SECS, STRIKE_PROGRAM_ID } from "./constants.js";
 import { marketIdFor } from "./marketId.js";
-import { assetPda, ata, configPda, pmAccounts, roundPda, shortSeriesPda, treasuryPda } from "./pdas.js";
+import { assetPda, ata, configPda, pmAccounts, roundPda, shortSeriesPda, treasuryPda, volSeriesPda } from "./pdas.js";
 
 // Node loads Anchor's CJS build (exports under `default`); bundlers load its ESM build (named only).
 const anchor = (Reflect.get(anchorNs, "default") ?? anchorNs) as typeof anchorNs;
@@ -75,8 +75,34 @@ export class StrikeClient {
     return this.program.account.round.all();
   }
 
-  fetchRound(feedId: Uint8Array, t0: number, roundSecs = DEFAULT_ROUND_SECS): Promise<RoundAccount | null> {
-    return this.program.account.round.fetchNullable(roundPda(feedId, t0, this.programId, roundSecs));
+  fetchRound(feedId: Uint8Array, t0: number, roundSecs = DEFAULT_ROUND_SECS, kind = 0): Promise<RoundAccount | null> {
+    return this.program.account.round.fetchNullable(roundPda(feedId, t0, this.programId, roundSecs, kind));
+  }
+
+  /** Feed ids (hex) of the assets that run hourly volatility rounds. */
+  async fetchVolFeeds(): Promise<string[]> {
+    const all = await this.program.account.volSeries.all();
+    return all.map((s) => Buffer.from(s.account.feedId).toString("hex"));
+  }
+
+  async enableVolRoundsIx(admin: PublicKey, feedId: Uint8Array) {
+    return this.program.methods
+      .enableVolRounds()
+      .accountsStrict({
+        admin,
+        config: this.config,
+        asset: assetPda(feedId, this.programId),
+        volSeries: volSeriesPda(feedId, this.programId),
+        systemProgram: SystemProgram.programId,
+      })
+      .instruction();
+  }
+
+  async disableVolRoundsIx(admin: PublicKey, feedId: Uint8Array) {
+    return this.program.methods
+      .disableVolRounds()
+      .accountsStrict({ admin, config: this.config, volSeries: volSeriesPda(feedId, this.programId) })
+      .instruction();
   }
 
   /** Feed ids (hex) of the assets that run 15-minute rounds. */
@@ -167,18 +193,20 @@ export class StrikeClient {
     salt: bigint,
     spotUpdate: PublicKey | null = null,
     roundSecs = DEFAULT_ROUND_SECS,
+    kind = 0,
   ) {
     const pm = pmAccounts(marketIdFor(feedId, t0, salt), this.programId);
     return this.program.methods
-      .openRound(new BN(t0), new BN(salt.toString()), new BN(roundSecs))
+      .openRound(new BN(t0), new BN(salt.toString()), new BN(roundSecs), kind)
       .accountsStrict({
         payer,
         config: this.config,
         asset: assetPda(feedId, this.programId),
-        round: roundPda(feedId, t0, this.programId, roundSecs),
+        round: roundPda(feedId, t0, this.programId, roundSecs, kind),
         priceUpdate,
         shortSeries: roundSecs === SHORT_ROUND_SECS ? shortSeriesPda(feedId, this.programId) : null,
         spotUpdate,
+        volSeries: kind === 1 ? volSeriesPda(feedId, this.programId) : null,
         treasury: this.treasury,
         treasuryUsdc: ata(this.treasury, collateralMint),
         collateralMint,
@@ -199,19 +227,19 @@ export class StrikeClient {
   }
 
   /** The pm-AMM accounts of an existing round, from the market id stored in it. */
-  private async pmOfRound(feedId: Uint8Array, t0: number, roundSecs: number) {
-    const round = await this.fetchRound(feedId, t0, roundSecs);
+  private async pmOfRound(feedId: Uint8Array, t0: number, roundSecs: number, kind: number) {
+    const round = await this.fetchRound(feedId, t0, roundSecs, kind);
     if (!round) throw new Error(`No round at ${t0}`);
     return pmAccounts(BigInt(round.marketId.toString()), this.programId);
   }
 
-  async settleRoundIx(feedId: Uint8Array, t0: number, priceUpdate: PublicKey, roundSecs = DEFAULT_ROUND_SECS) {
-    const pm = await this.pmOfRound(feedId, t0, roundSecs);
+  async settleRoundIx(feedId: Uint8Array, t0: number, priceUpdate: PublicKey, roundSecs = DEFAULT_ROUND_SECS, kind = 0) {
+    const pm = await this.pmOfRound(feedId, t0, roundSecs, kind);
     return this.program.methods
-      .settleRound()
+      .settleRound(kind)
       .accountsStrict({
         config: this.config,
-        round: roundPda(feedId, t0, this.programId, roundSecs),
+        round: roundPda(feedId, t0, this.programId, roundSecs, kind),
         priceUpdate,
         treasury: this.treasury,
         pmMarket: pm.market,
@@ -221,15 +249,22 @@ export class StrikeClient {
   }
 
   /** Creates the treasury's YES/NO accounts if needed, then recycles. */
-  async recycleRoundIxs(payer: PublicKey, feedId: Uint8Array, t0: number, collateralMint: PublicKey, roundSecs = DEFAULT_ROUND_SECS) {
-    const pm = await this.pmOfRound(feedId, t0, roundSecs);
+  async recycleRoundIxs(
+    payer: PublicKey,
+    feedId: Uint8Array,
+    t0: number,
+    collateralMint: PublicKey,
+    roundSecs = DEFAULT_ROUND_SECS,
+    kind = 0,
+  ) {
+    const pm = await this.pmOfRound(feedId, t0, roundSecs, kind);
     const treasuryYes = ata(this.treasury, pm.yesMint);
     const treasuryNo = ata(this.treasury, pm.noMint);
     const recycle = await this.program.methods
-      .recycleRound()
+      .recycleRound(kind)
       .accountsStrict({
         config: this.config,
-        round: roundPda(feedId, t0, this.programId, roundSecs),
+        round: roundPda(feedId, t0, this.programId, roundSecs, kind),
         treasury: this.treasury,
         treasuryUsdc: ata(this.treasury, collateralMint),
         treasuryYes,

@@ -1,6 +1,6 @@
 import { PublicKey } from "@solana/web3.js";
 import { getAssociatedTokenAddressSync } from "@solana/spl-token";
-import { DEFAULT_ROUND_SECS, METAPLEX_PROGRAM_ID, SHORT_ROUND_SECS, PM_AMM_PROGRAM_ID, STRIKE_PROGRAM_ID } from "./constants.js";
+import { DEFAULT_ROUND_SECS, KIND, METAPLEX_PROGRAM_ID, SHORT_ROUND_SECS, PM_AMM_PROGRAM_ID, STRIKE_PROGRAM_ID } from "./constants.js";
 import { i64le } from "./bytes.js";
 
 const enc = (s: string) => new TextEncoder().encode(s);
@@ -12,8 +12,22 @@ export const treasuryPda = (programId = STRIKE_PROGRAM_ID) => find([enc("treasur
 export const assetPda = (feedId: Uint8Array, programId = STRIKE_PROGRAM_ID) =>
   find([enc("asset"), feedId], programId);
 /** Regular rounds keep the original seeds; short rounds add their length as a seed (as the program does). */
-export const roundPda = (feedId: Uint8Array, t0: number, programId = STRIKE_PROGRAM_ID, roundSecs = DEFAULT_ROUND_SECS) =>
-  find([enc("round"), feedId, i64le(t0), ...(roundSecs === SHORT_ROUND_SECS ? [i64le(roundSecs)] : [])], programId);
+/** Volatility rounds add one more seed, the kind byte. */
+export const roundPda = (feedId: Uint8Array, t0: number, programId = STRIKE_PROGRAM_ID, roundSecs = DEFAULT_ROUND_SECS, kind = 0) =>
+  find(
+    [
+      enc("round"),
+      feedId,
+      i64le(t0),
+      ...(roundSecs === SHORT_ROUND_SECS ? [i64le(roundSecs)] : []),
+      ...(kind === KIND.volatility ? [Uint8Array.of(kind)] : []),
+    ],
+    programId,
+  );
+/** A Round account does not store its kind; its address does. */
+export const roundKind = (address: PublicKey, feedId: Uint8Array, t0: number, roundSecs: number, programId = STRIKE_PROGRAM_ID) =>
+  roundPda(feedId, t0, programId, roundSecs, KIND.volatility).equals(address) ? KIND.volatility : KIND.direction;
+export const volSeriesPda = (feedId: Uint8Array, programId = STRIKE_PROGRAM_ID) => find([enc("vol"), feedId], programId);
 export const shortSeriesPda = (feedId: Uint8Array, programId = STRIKE_PROGRAM_ID) =>
   find([enc("short"), feedId], programId);
 

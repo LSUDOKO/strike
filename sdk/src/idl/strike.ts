@@ -166,6 +166,69 @@ export type Strike = {
       "args": []
     },
     {
+      "name": "disableVolRounds",
+      "discriminator": [
+        41,
+        64,
+        252,
+        254,
+        41,
+        179,
+        104,
+        71
+      ],
+      "accounts": [
+        {
+          "name": "admin",
+          "writable": true,
+          "signer": true,
+          "relations": [
+            "config"
+          ]
+        },
+        {
+          "name": "config",
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  99,
+                  111,
+                  110,
+                  102,
+                  105,
+                  103
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "name": "volSeries",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  118,
+                  111,
+                  108
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "volSeries.feedId",
+                "account": "volSeries"
+              }
+            ]
+          }
+        }
+      ],
+      "args": []
+    },
+    {
       "name": "enableShortRounds",
       "discriminator": [
         224,
@@ -239,6 +302,95 @@ export type Strike = {
                   111,
                   114,
                   116
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "asset.feedId",
+                "account": "asset"
+              }
+            ]
+          }
+        },
+        {
+          "name": "systemProgram",
+          "address": "11111111111111111111111111111111"
+        }
+      ],
+      "args": []
+    },
+    {
+      "name": "enableVolRounds",
+      "discriminator": [
+        85,
+        2,
+        171,
+        24,
+        58,
+        15,
+        79,
+        25
+      ],
+      "accounts": [
+        {
+          "name": "admin",
+          "writable": true,
+          "signer": true,
+          "relations": [
+            "config"
+          ]
+        },
+        {
+          "name": "config",
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  99,
+                  111,
+                  110,
+                  102,
+                  105,
+                  103
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "name": "asset",
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  97,
+                  115,
+                  115,
+                  101,
+                  116
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "asset.feedId",
+                "account": "asset"
+              }
+            ]
+          }
+        },
+        {
+          "name": "volSeries",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  118,
+                  111,
+                  108
                 ]
               },
               {
@@ -539,6 +691,30 @@ export type Strike = {
           "optional": true
         },
         {
+          "name": "volSeries",
+          "docs": [
+            "Present only for a volatility round, which the admin must have enabled for this asset."
+          ],
+          "optional": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  118,
+                  111,
+                  108
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "asset.feedId",
+                "account": "asset"
+              }
+            ]
+          }
+        },
+        {
           "name": "treasury",
           "writable": true,
           "pda": {
@@ -715,6 +891,10 @@ export type Strike = {
         {
           "name": "roundSecs",
           "type": "i64"
+        },
+        {
+          "name": "kind",
+          "type": "u8"
         }
       ]
     },
@@ -1082,7 +1262,12 @@ export type Strike = {
           "address": "TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA"
         }
       ],
-      "args": []
+      "args": [
+        {
+          "name": "kind",
+          "type": "u8"
+        }
+      ]
     },
     {
       "name": "setAssetActive",
@@ -1223,7 +1408,12 @@ export type Strike = {
           "address": "GV1FMGHRYBjQLaghE5fnGuYCuCcpdt3GD5xEX3TwN16y"
         }
       ],
-      "args": []
+      "args": [
+        {
+          "name": "kind",
+          "type": "u8"
+        }
+      ]
     },
     {
       "name": "updateConfig",
@@ -1495,6 +1685,19 @@ export type Strike = {
         187,
         57
       ]
+    },
+    {
+      "name": "volSeries",
+      "discriminator": [
+        226,
+        147,
+        18,
+        71,
+        224,
+        143,
+        213,
+        199
+      ]
     }
   ],
   "events": [
@@ -1638,6 +1841,11 @@ export type Strike = {
       "code": 6019,
       "name": "roundLengthNotAllowed",
       "msg": "This round length is not enabled for the asset"
+    },
+    {
+      "code": 6020,
+      "name": "kindNotAllowed",
+      "msg": "Volatility rounds need the admin's marker and the regular length"
     }
   ],
   "types": [
@@ -2089,6 +2297,31 @@ export type Strike = {
           }
         ]
       }
+    },
+    {
+      "name": "volSeries",
+      "docs": [
+        "Marks an asset as open for hourly volatility rounds, at `[\"vol\", feed_id]`. Admin-created, like",
+        "ShortSeries, because each round costs the treasury rent and seed."
+      ],
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "feedId",
+            "type": {
+              "array": [
+                "u8",
+                32
+              ]
+            }
+          },
+          {
+            "name": "bump",
+            "type": "u8"
+          }
+        ]
+      }
     }
   ],
   "constants": [
@@ -2101,6 +2334,20 @@ export type Strike = {
       "name": "configSeed",
       "type": "bytes",
       "value": "[99, 111, 110, 102, 105, 103]"
+    },
+    {
+      "name": "kindDirection",
+      "docs": [
+        "Round kinds. A directional round pays Up if the close is above the strike; a volatility round pays",
+        "Up (YES) if the close is more than `VOL_BAND_BPS` away from the strike, either way."
+      ],
+      "type": "u8",
+      "value": "0"
+    },
+    {
+      "name": "kindVolatility",
+      "type": "u8",
+      "value": "1"
     },
     {
       "name": "maxOpenDelaySecs",
@@ -2133,6 +2380,20 @@ export type Strike = {
       "name": "treasurySeed",
       "type": "bytes",
       "value": "[116, 114, 101, 97, 115, 117, 114, 121]"
+    },
+    {
+      "name": "volBandBps",
+      "docs": [
+        "Band of a volatility round: 0.40%. At 0.6% hourly volatility a move past it is close to a coin",
+        "flip (2 * (1 - Phi(0.67)) = 0.50), so the pool opens at 50%."
+      ],
+      "type": "i128",
+      "value": "40"
+    },
+    {
+      "name": "volSeed",
+      "type": "bytes",
+      "value": "[118, 111, 108]"
     }
   ]
 };

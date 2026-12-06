@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 import { hexToBytes } from "../src/bytes.js";
 import { FEEDS, PM_AMM_PROGRAM_ID } from "../src/constants.js";
 import { marketIdFor } from "../src/marketId.js";
-import { pmAccounts, roundPda, treasuryPda } from "../src/pdas.js";
+import { pmAccounts, roundKind, roundPda, treasuryPda } from "../src/pdas.js";
 
 const enc = (s: string) => new TextEncoder().encode(s);
 
@@ -43,5 +43,16 @@ describe("pdas", () => {
     )[0];
     expect(roundPda(sol, t0, undefined, 900).equals(expected)).toBe(true);
     expect(roundPda(sol, t0, undefined, 900).equals(roundPda(sol, t0))).toBe(false);
+  });
+
+  it("keys a volatility round by its kind byte and recognises it from its address", () => {
+    const vol = roundPda(sol, t0, undefined, 3600, 1);
+    const expected = PublicKey.findProgramAddressSync(
+      [enc("round"), sol, new Uint8Array(new BigInt64Array([BigInt(t0)]).buffer), Uint8Array.of(1)],
+      new PublicKey("7Gc2s5TxfGmceUV3JjhMKesCpChkEVSmDE3QqUzEcy8d"),
+    )[0];
+    expect(vol.equals(expected)).toBe(true);
+    expect(roundKind(vol, sol, t0, 3600)).toBe(1);
+    expect(roundKind(roundPda(sol, t0), sol, t0, 3600)).toBe(0);
   });
 });
