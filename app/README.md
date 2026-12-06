@@ -35,6 +35,7 @@ PYTH_API_KEY=... pnpm -F @strike/app dev       # http://localhost:3000
 | `GET /api/phoenix?wallet=` | The wallet's open Phoenix perp positions (Solana mainnet) |
 | `GET, POST /api/actions/bet?symbol=` | Solana Action: describes the live round, returns an unsigned bet transaction |
 | `GET /api/vol` | Hourly volatility per asset from Pyth, for the model fair value |
+| `GET /api/health` | 200 when this hour's rounds exist and the treasury has runway, 503 with the reason otherwise |
 | `POST /api/faucet` | Devnet only: asks the pm-AMM faucet for test USDC |
 
 ## How trades are built

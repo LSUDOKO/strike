@@ -45,6 +45,10 @@ The keeper writes one JSON line per event. Every five minutes it writes a heartb
 {"event":"heartbeat","treasurySol":1.5377597,"treasuryUsdc":825.552467,"openRounds":3,"runwayHours":14}
 ```
 
+Point an uptime monitor (UptimeRobot, Better Stack or similar) at `GET /api/health` on the app: it
+answers 503 with the reason when an active asset has no round for the current hour or the treasury has
+under three hours of rent left.
+
 Set `ALERT_WEBHOOK_URL` (a Discord or Slack incoming webhook, or any URL that accepts JSON) and the keeper
 posts a line there for a low treasury, a failed action or a failed tick.
 
