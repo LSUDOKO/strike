@@ -57,6 +57,18 @@ hourly volatility of the last eight hours of Pyth prices. Every pool opens at 50
 the two tells a trader which side is cheap, and arbitrage of that gap is what moves the pool to the
 right price.
 
+## Bet from a link (Solana Actions)
+
+Every live round is a Solana Action, so it can be bet on from a Blink on X or any Actions-aware
+wallet without opening the app:
+
+```
+https://strike-phi-sooty.vercel.app/api/actions/bet?symbol=SOL
+```
+
+`GET` describes the round and offers Bet Up and Bet Down; `POST` simulates the swap and returns an
+unsigned transaction with the minimum output set 2% under the simulated amount.
+
 ## Hedging a perp
 
 Phoenix perp traders can hedge an open SOL, BTC or ETH position for the hour. The trade page reads the

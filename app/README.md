@@ -33,6 +33,8 @@ PYTH_API_KEY=... pnpm -F @strike/app dev       # http://localhost:3000
 | `GET /api/board` | Config, assets, rounds, treasury balances and each round's pm-AMM pool (cached 5 s) |
 | `GET /api/prices` | Latest Hermes price per asset, with the server-side key |
 | `GET /api/phoenix?wallet=` | The wallet's open Phoenix perp positions (Solana mainnet) |
+| `GET, POST /api/actions/bet?symbol=` | Solana Action: describes the live round, returns an unsigned bet transaction |
+| `GET /api/vol` | Hourly volatility per asset from Pyth, for the model fair value |
 | `POST /api/faucet` | Devnet only: asks the pm-AMM faucet for test USDC |
 
 ## How trades are built
