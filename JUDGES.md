@@ -26,4 +26,4 @@ The SOL round of 6 Dec 2026, 10:00–11:00 UTC, is followed through its whole li
 | The app works end to end with a wallet: connect, buy, sell, claim | `app/components/trade-panel.tsx`, `app/components/portfolio.tsx` | Driven in a browser with a test wallet on devnet: [buy 3 mUSDC Up](https://explorer.solana.com/tx/5FPtmDy6KkAYtqw1QF8eu3rBzo61Sz3riAjgGTBnvfbdXFggWdvQtJeKdQWb92iGm7ggY7WBV5aGUvUCdrTsxmxn?cluster=devnet), [sell 5.64 Up](https://explorer.solana.com/tx/59jLi8gX7pLokYHSTNds3wLUhNhg7mEc9CfCzohZkJQGn5CpGMujXpRQPn81FoPEhK8bj1AqjxPdo1PaRXWdTNr4?cluster=devnet), [claim 3.80 mUSDC](https://explorer.solana.com/tx/519uWtADG2PKv1b3smiGtXrH4mpbn2hGtG6UQLAd2FrVCL9forvhJYgfxbSphWGUjAC6dxsKvB6f4hvBbFC9TBp4?cluster=devnet) |
 | The Hermes API key never reaches the browser | `app/app/api/prices/route.ts` | `grep -r PYTH_API_KEY app/components app/lib/hooks.ts` finds nothing |
 
-Test suites: `cargo test -p strike` (43), `pnpm -F @strike/sdk test` (16), `pnpm -F @strike/keeper test` (15), `pnpm -F @strike/app test` (10).
+Test suites: `cargo test -p strike` (43), `pnpm -F @strike/sdk test` (16), `pnpm -F @strike/keeper test` (16), `pnpm -F @strike/app test` (10).
