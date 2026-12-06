@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { planActions, type PlanInput } from "../src/plan.js";
+import { OPEN_WINDOW_SECS, planActions, type PlanInput } from "../src/plan.js";
 
 const H = 3600;
 const T0 = 1_796_576_400; // an hour boundary
@@ -34,15 +34,16 @@ describe("planActions", () => {
     expect(planActions(input({ rounds: [round(SOL, T0, "open")] }))).toEqual([]);
   });
 
-  it("does not open with too little of the hour left", () => {
-    expect(planActions(input({ now: T0 + H - 300 }))).toEqual([]);
-    expect(planActions(input({ now: T0 + H - 400 }))).toEqual([{ kind: "open", feedId: SOL, t0: T0 }]);
+  it("opens only inside the program's open window", () => {
+    expect(planActions(input({ now: T0 + 2 }))).toEqual([]);
+    expect(planActions(input({ now: T0 + OPEN_WINDOW_SECS }))).toEqual([{ kind: "open", feedId: SOL, t0: T0 }]);
+    expect(planActions(input({ now: T0 + OPEN_WINDOW_SECS + 1 }))).toEqual([]);
+    expect(planActions(input({ now: T0 + H - 400 }))).toEqual([]);
   });
 
   it("settles ended open rounds once Hermes has the closing update", () => {
     const prev = round(SOL, T0 - H, "open");
-    expect(planActions(input({ now: T0 + 2, rounds: [prev] }))).toContainEqual({ kind: "open", feedId: SOL, t0: T0 });
-    expect(planActions(input({ now: T0 + 2, rounds: [prev] }))).not.toContainEqual(expect.objectContaining({ kind: "settle" }));
+    expect(planActions(input({ now: T0 + 2, rounds: [prev] }))).toEqual([]);
     expect(planActions(input({ now: T0 + 10, rounds: [prev] }))).toContainEqual({ kind: "settle", feedId: SOL, t0: T0 - H });
   });
 

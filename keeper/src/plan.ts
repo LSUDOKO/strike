@@ -28,14 +28,14 @@ export type Action =
   | { kind: "settle"; feedId: string; t0: number }
   | { kind: "recycle"; feedId: string; t0: number };
 
-/** pm-AMM needs more than 300 s left; keep a minute for the transaction to land. */
-export const MIN_OPEN_SECS = 300 + 60;
-/** Give Hermes a few seconds to serve the first update after a round ends. */
-export const SETTLE_DELAY_SECS = 5;
+/** Give Hermes a few seconds to serve the first update after a round boundary. */
+export const HERMES_DELAY_SECS = 5;
+/** The program refuses opens more than 120 s after t0 (MAX_OPEN_DELAY_SECS); keep 20 s for landing. */
+export const OPEN_WINDOW_SECS = 100;
 
 /**
  * Recycles first (they free treasury funds), then settles, then opens the current round per
- * active asset. Only the current round is ever opened: missed hours are skipped, not backfilled.
+ * active asset inside its open window. Missed hours are skipped, not backfilled.
  */
 export function planActions(input: PlanInput): Action[] {
   const { assets, rounds, now, roundSecs, roundCost } = input;
@@ -43,11 +43,11 @@ export function planActions(input: PlanInput): Action[] {
 
   for (const r of rounds) if (r.status === "settled") actions.push({ kind: "recycle", feedId: r.feedId, t0: r.t0 });
   for (const r of rounds) {
-    if (r.status === "open" && now >= r.endTs + SETTLE_DELAY_SECS) actions.push({ kind: "settle", feedId: r.feedId, t0: r.t0 });
+    if (r.status === "open" && now >= r.endTs + HERMES_DELAY_SECS) actions.push({ kind: "settle", feedId: r.feedId, t0: r.t0 });
   }
 
   const t0 = Math.floor(now / roundSecs) * roundSecs;
-  if (t0 + roundSecs - now <= MIN_OPEN_SECS) return actions;
+  if (now < t0 + HERMES_DELAY_SECS || now > t0 + OPEN_WINDOW_SECS) return actions;
   let { lamports, usdc } = input.treasury;
   for (const a of assets) {
     if (!a.active || rounds.some((r) => r.feedId === a.feedId && r.t0 === t0)) continue;
