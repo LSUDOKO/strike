@@ -5,11 +5,10 @@ matters and what it rests on.
 
 ## Before mainnet
 
-1. **Open every round at the fair price, not 50%.** The strike is the price at the hour; by the time a
-   round opens the price has moved, and whoever trades first takes the difference from the treasury.
-   The app already computes the model price (`sdk/src/fair.ts`); `open_round` should pass it to the
-   pm-AMM as the initial price, computed on-chain from the strike and a second Pyth update. This
-   removes the opener's edge that the 120 s cap only bounds (docs/security.md).
+1. **Finish the fair-price open.** `open_round` now prices the pool from a second Pyth update, with a
+   fixed 0.6% hourly volatility. Still to do: make the fresh price mandatory, take volatility per asset
+   from recent Pyth prices instead of a constant, and widen the 20-80% band once the pm-AMM's compute
+   cost away from 50% allows.
 2. **Gate `initialize_config` on the upgrade authority**, then move that authority to a multisig.
 3. **A keeper that cannot miss an hour.** Two independent keepers (the GitHub Actions run and one
    always-on host); the instructions are idempotent, so duplicates fail harmlessly.

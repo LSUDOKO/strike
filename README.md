@@ -29,7 +29,7 @@ the way the Pyth price says.
 
 | Step | Who | What happens on-chain |
 |---|---|---|
-| Open | anyone, within 120 s of the hour | Strike reads the first Pyth update published at or after `t0`, stores it as the strike, creates a pm-AMM market whose authority is Strike's treasury PDA, and seeds it with 50 mUSDC at 50% |
+| Open | anyone, within 120 s of the hour | Strike reads the first Pyth update published at or after `t0`, stores it as the strike, creates a pm-AMM market whose authority is Strike's treasury PDA, and seeds it with 50 mUSDC. Given a second, fresh Pyth update the pool opens at the fair price for the move since `t0` (20% to 80%); without one, at 50% |
 | Trade | traders | Swap USDC for Up (pm-AMM YES) or Down (pm-AMM NO), or sell back, until the hour ends; 2% fee, half to the pm-AMM protocol, half to Strike's treasury |
 | Settle | anyone | Strike reads the first Pyth update at or after `t0 + 1h`. Up wins if it is above the strike, otherwise Down (a tie is Down). Strike resolves the market by CPI |
 | Recycle | anyone | Strike claims the treasury's LP residuals and winnings, returning what is left of the seed to the treasury |
@@ -124,7 +124,7 @@ Requirements: Rust 1.97 (pinned), Solana CLI 4, Anchor 1.2, Node 22, pnpm 11, a 
 
 ```sh
 pnpm install
-anchor build && cargo test -p strike   # program and its 43 tests
+anchor build && cargo test -p strike   # program and its 46 tests
 pnpm -r test                           # sdk and keeper tests
 
 # keeper on devnet; KEEPER_KEYPAIR defaults to ~/.config/solana/id.json

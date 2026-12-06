@@ -64,9 +64,10 @@ is the stricter fix and should be made before mainnet.
 - **Pyth confidence is not checked.** A round settles on the aggregate price of the first update at or
   after the end, however wide its confidence interval. Refusing wide intervals would leave rounds
   unsettled with traders' funds locked, which is worse for a binary market.
-- **Opener keeps the timing edge inside 120 s.** Whoever opens a round knows up to two minutes of price
-  movement against a pool seeded at 50%. The cap bounds what that is worth; seeding at the fair
-  probability would remove it and is future work.
+- **Opening price uses a fixed volatility.** `open_round` can take a fresh Pyth price and then opens the
+  pool at 50% plus 3989 bps per 0.6% of move since the strike, clamped to 20-80%, so the first trader no
+  longer takes that move from the treasury. The 0.6% hourly volatility is a constant, not measured, the
+  opener may pick any update from the last 30 s, and an opener may still omit the price and open at 50%.
 
 ## Found while testing, not security
 
