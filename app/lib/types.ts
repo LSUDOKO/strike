@@ -12,6 +12,8 @@ export interface RoundView {
   strikePublishTime: number;
   settle: number | null;
   settlePublishTime: number | null;
+  /** A volatility round: Up (YES) pays if the close is over VOL_BAND_BPS from the strike, either way. */
+  vol: boolean;
   /** Pool's probability of UP; null when the market account is gone. */
   pUp: number | null;
   round: string;

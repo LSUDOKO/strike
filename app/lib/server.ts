@@ -2,7 +2,7 @@ import "server-only";
 import { cacheLife } from "next/cache";
 import { Connection, LAMPORTS_PER_SOL } from "@solana/web3.js";
 import { getAccount } from "@solana/spl-token";
-import { FEEDS, HERMES_URL, StrikeClient, ata, bytesToHex, decodePmMarket, decodeSymbol, hourlyVol, pmAccounts, upProbability } from "@strike/sdk";
+import { FEEDS, HERMES_URL, StrikeClient, ata, bytesToHex, decodePmMarket, decodeSymbol, hourlyVol, pmAccounts, roundKind, upProbability } from "@strike/sdk";
 import type { Board, RoundView } from "./types";
 
 const STATUS = ["open", "settled", "recycled"] as const;
@@ -48,6 +48,7 @@ export async function loadBoard(): Promise<Board> {
       strikePublishTime: r.strikePublishTime.toNumber(),
       settle: settled ? toFloat(r.settlePrice, r.settleExpo) : null,
       settlePublishTime: settled ? r.settlePublishTime.toNumber() : null,
+      vol: roundKind(publicKey, Uint8Array.from(r.feedId), r.t0.toNumber(), r.endTs.toNumber() - r.t0.toNumber()) === 1,
       pUp: info ? upProbability(decodePmMarket(info.data)) : null,
       round: publicKey.toBase58(),
       market: pm.market.toBase58(),

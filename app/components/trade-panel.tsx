@@ -2,8 +2,8 @@
 import { useEffect, useMemo, useState } from "react";
 import { useConnection, useWallet } from "@solana/wallet-adapter-react";
 import { useWalletModal } from "@solana/wallet-adapter-react-ui";
-import { ata, swapIxs } from "@strike/sdk/browser";
-import { explorer, formatPrice, formatUsdc, hourUtc } from "@/lib/format";
+import { VOL_BAND_BPS, ata, swapIxs } from "@strike/sdk/browser";
+import { explorer, formatPrice, formatUsdc, hourUtc, sideName } from "@/lib/format";
 import { buildTx, explainError, marketKeys, quoteSwap } from "@/lib/tx";
 import type { RoundView } from "@/lib/types";
 
@@ -91,7 +91,7 @@ export function TradePanel({ round, collateralMint, tradable, side, setSide, amo
       setStatus({ kind: "busy", text: "Waiting for confirmation" });
       const res = await connection.confirmTransaction({ signature: sig, blockhash, lastValidBlockHeight }, "confirmed");
       if (res.value.err) throw new Error(JSON.stringify(res.value.err));
-      setStatus({ kind: "done", text: `Bought ${formatUsdc(Number(exact) / 1e6)} ${side === "up" ? "Up" : "Down"}`, sig });
+      setStatus({ kind: "done", text: `Bought ${formatUsdc(Number(exact) / 1e6)} ${sideName(round, side)}`, sig });
     } catch (err) {
       setStatus({ kind: "error", text: explainError(err) });
     }
@@ -108,7 +108,7 @@ export function TradePanel({ round, collateralMint, tradable, side, setSide, amo
   // Refuse amounts the wallet cannot pay instead of sending a transaction that fails.
   const short = publicKey !== null && balance !== null && usdc > balance;
   const upPct = Math.round((round.pUp ?? 0.5) * 100);
-  const sideLabel = side === "up" ? "Up" : "Down";
+  const sideLabel = sideName(round, side);
 
   return (
     <section aria-label="Place a bet" className="rounded-3xl border border-line bg-card p-6">
@@ -125,7 +125,7 @@ export function TradePanel({ round, collateralMint, tradable, side, setSide, amo
               onClick={() => setSide(s)}
               className={`rounded-2xl border-2 px-4 py-3 text-left transition-colors ${on ? `${tone} ${s === "up" ? "bg-up/8" : "bg-down/8"}` : "border-line text-muted hover:border-muted"}`}
             >
-              <span className="block text-sm font-semibold">{s === "up" ? "Up" : "Down"}</span>
+              <span className="block text-sm font-semibold">{sideName(round, s)}</span>
               <span className="wide block text-3xl font-extrabold">{pct}%</span>
             </button>
           );
@@ -155,7 +155,10 @@ export function TradePanel({ round, collateralMint, tradable, side, setSide, amo
           <>
             You get <strong className="text-ink">{formatUsdc(tokens)} {sideLabel}</strong>
             {quote?.key === quoteKey ? "" : " (estimate)"}. If {round.symbol} closes{" "}
-            {side === "up" ? "above" : "at or below"} {formatPrice(round.strike)} at {hourUtc(round.endTs)}, each pays 1 mUSDC:{" "}
+            {round.vol
+              ? `${side === "up" ? "more than" : "no more than"} ${VOL_BAND_BPS / 100}% from ${formatPrice(round.strike)}`
+              : `${side === "up" ? "above" : "at or below"} ${formatPrice(round.strike)}`}{" "}
+            at {hourUtc(round.endTs)}, each pays 1 mUSDC:{" "}
             <strong className="text-ink">{formatUsdc(tokens)} mUSDC</strong>.
           </>
         ) : (

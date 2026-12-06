@@ -1,4 +1,4 @@
-import { explorer, dateHourUtc, formatPct, formatPrice, timeUtc } from "@/lib/format";
+import { explorer, dateHourUtc, formatPct, formatPrice, sideName, timeUtc } from "@/lib/format";
 import type { RoundView } from "@/lib/types";
 
 /** Finished rounds with the two Pyth prices that decided them. */
@@ -41,7 +41,7 @@ export function RoundList({ rounds, showSymbol = false }: { rounds: RoundView[];
                 <td className="py-3 pr-4">
                   {r.outcome ? (
                     <span className={`font-bold ${r.outcome === "up" ? "text-up" : "text-down"}`}>
-                      {r.outcome === "up" ? "Up" : "Down"} {move !== null && <span className="font-normal">{formatPct(move, true)}</span>}
+                      {sideName(r, r.outcome === "up" ? "up" : "down")} {move !== null && <span className="font-normal">{formatPct(move, true)}</span>}
                     </span>
                   ) : (
                     <span className="text-muted">Open</span>

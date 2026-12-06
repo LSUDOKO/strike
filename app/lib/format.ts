@@ -12,6 +12,12 @@ export function formatPct(n: number, signed = false): string {
   return signed && n > 0 ? `+${s}` : s;
 }
 
+/** What the two sides are called: Up/Down, or Moves/Stays on a volatility round. */
+export function sideName(round: { vol: boolean }, side: "up" | "down"): string {
+  if (round.vol) return side === "up" ? "Moves" : "Stays";
+  return side === "up" ? "Up" : "Down";
+}
+
 export function hourUtc(ts: number): string {
   const d = new Date(ts * 1000);
   return `${String(d.getUTCHours()).padStart(2, "0")}:${String(d.getUTCMinutes()).padStart(2, "0")} UTC`;

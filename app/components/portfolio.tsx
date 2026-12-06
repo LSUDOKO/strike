@@ -6,7 +6,7 @@ import { useWalletModal } from "@solana/wallet-adapter-react-ui";
 import { TOKEN_PROGRAM_ID } from "@solana/spl-token";
 import { claimIx, swapIxs } from "@strike/sdk/browser";
 import { useBoard, useNow } from "@/lib/hooks";
-import { dateHourUtc, explorer, formatPrice, formatUsdc } from "@/lib/format";
+import { dateHourUtc, explorer, formatPrice, formatUsdc, sideName } from "@/lib/format";
 import { buildTx, explainError, marketKeys, quoteSwap } from "@/lib/tx";
 import type { RoundView } from "@/lib/types";
 
@@ -110,7 +110,7 @@ export function Portfolio() {
       // Accept up to 2% less than the simulated proceeds before the program rejects the trade.
       const minOut = (quote * 98n) / 100n;
       const sig = await sign(swapIxs(publicKey!, keys, direction, amount, minOut > 0n ? minOut : 1n));
-      const sold = `${formatUsdc(side === "up" ? p.up : p.down)} ${side === "up" ? "Up" : "Down"}`;
+      const sold = `${formatUsdc(side === "up" ? p.up : p.down)} ${sideName(p.round, side)}`;
       return { text: `Sold ${sold} for about ${formatUsdc(Number(quote) / 1e6)} mUSDC`, sig };
     });
   }
@@ -185,11 +185,11 @@ function PositionRow({ p, busy, tradable, onClaim, onSell }: RowProps) {
           {r.symbol} above {formatPrice(r.strike)} at {dateHourUtc(r.endTs)}
         </p>
         <p className="mt-1 text-[15px] text-muted">
-          {p.up > 0 && <span className="text-up">{formatUsdc(p.up)} Up</span>}
+          {p.up > 0 && <span className="text-up">{formatUsdc(p.up)} {sideName(r, "up")}</span>}
           {p.up > 0 && p.down > 0 && ", "}
-          {p.down > 0 && <span className="text-down">{formatUsdc(p.down)} Down</span>}
+          {p.down > 0 && <span className="text-down">{formatUsdc(p.down)} {sideName(r, "down")}</span>}
           {settled
-            ? `. Closed ${r.settle !== null ? formatPrice(r.settle) : ""}, ${r.outcome === "up" ? "Up" : "Down"} won.`
+            ? `. Closed ${r.settle !== null ? formatPrice(r.settle) : ""}, ${sideName(r, r.outcome === "up" ? "up" : "down")} won.`
             : `. Worth about ${formatUsdc(worth)} mUSDC at current odds.`}
         </p>
       </div>
@@ -212,7 +212,7 @@ function PositionRow({ p, busy, tradable, onClaim, onSell }: RowProps) {
                 disabled={busy !== null}
                 className={`rounded-full border-2 px-5 py-2.5 font-semibold disabled:opacity-40 ${side === "up" ? "border-up text-up" : "border-down text-down"}`}
               >
-                {busy === side ? "Confirm in your wallet" : `Sell ${side === "up" ? "Up" : "Down"}`}
+                {busy === side ? "Confirm in your wallet" : `Sell ${sideName(r, side)}`}
               </button>
             ))}
         </div>

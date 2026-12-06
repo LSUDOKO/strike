@@ -1,15 +1,23 @@
 "use client";
 import { useState } from "react";
-import { fairUpProbability } from "@strike/sdk/browser";
+import { VOL_BAND_BPS, fairUpProbability } from "@strike/sdk/browser";
 import { useBoard, useNow, usePrices, useVols } from "@/lib/hooks";
 import { countdown, formatPrice, hourUtc, timeUtc } from "@/lib/format";
 import { HourDial } from "./hour-dial";
 import { RoundList } from "./round-list";
 import { HedgePanel } from "./hedge-panel";
 import { TradePanel, type Side } from "./trade-panel";
+import type { RoundView } from "@/lib/types";
 
 /** Length of the optional short rounds (SHORT_ROUND_SECS in the program). */
 const QUARTER = 900;
+
+type Market = "hour" | "quarter" | "move";
+const MARKETS: { id: Market; label: string; has: (r: RoundView, hour: number) => boolean }[] = [
+  { id: "hour", label: "1 hour", has: (r, hour) => !r.vol && r.endTs - r.t0 === hour },
+  { id: "quarter", label: "15 minutes", has: (r) => r.endTs - r.t0 === QUARTER },
+  { id: "move", label: "Big move", has: (r, hour) => r.vol && r.endTs - r.t0 === hour },
+];
 
 export function TradeBoard() {
   const { data: board, error } = useBoard();
@@ -19,14 +27,15 @@ export function TradeBoard() {
   const [symbol, setSymbol] = useState("SOL");
   const [side, setSide] = useState<Side>("up");
   const [amount, setAmount] = useState("10");
-  const [length, setLength] = useState<"hour" | "quarter">("hour");
+  const [market, setMarket] = useState<Market>("hour");
 
   if (!board || now === 0) return <p className="py-24 text-muted">{error ?? "Loading rounds from devnet…"}</p>;
 
   const ofSymbol = board.rounds.filter((r) => r.symbol === symbol);
-  const hasQuarter = ofSymbol.some((r) => r.endTs - r.t0 === QUARTER);
-  const secs = hasQuarter && length === "quarter" ? QUARTER : board.roundSecs;
-  const rounds = ofSymbol.filter((r) => r.endTs - r.t0 === secs);
+  const offered = MARKETS.filter((m) => m.id === "hour" || ofSymbol.some((r) => m.has(r, board.roundSecs)));
+  const pick = offered.find((m) => m.id === market) ?? MARKETS[0];
+  const secs = pick.id === "quarter" ? QUARTER : board.roundSecs;
+  const rounds = ofSymbol.filter((r) => pick.has(r, board.roundSecs));
   const live = rounds.find((r) => r.t0 <= now && now < r.endTs);
   const ending = rounds.find((r) => r.status === "open" && now >= r.endTs);
   const finished = rounds.filter((r) => r.status !== "open");
@@ -38,7 +47,7 @@ export function TradeBoard() {
       <div role="tablist" aria-label="Asset" className="mt-6 grid grid-cols-3 gap-2 sm:max-w-xl">
         {board.assets.map((a) => {
           const r = board.rounds.find(
-            (x) => x.symbol === a.symbol && x.endTs - x.t0 === board.roundSecs && x.t0 <= now && now < x.endTs,
+            (x) => x.symbol === a.symbol && MARKETS[0].has(x, board.roundSecs) && x.t0 <= now && now < x.endTs,
           );
           const on = a.symbol === symbol;
           return (
@@ -61,17 +70,17 @@ export function TradeBoard() {
         })}
       </div>
 
-      {hasQuarter && (
-        <div role="tablist" aria-label="Round length" className="mt-3 inline-flex rounded-full bg-card p-1 text-sm font-semibold">
-          {(["hour", "quarter"] as const).map((l) => (
+      {offered.length > 1 && (
+        <div role="tablist" aria-label="Market" className="mt-3 inline-flex rounded-full bg-card p-1 text-sm font-semibold">
+          {offered.map((m) => (
             <button
-              key={l}
+              key={m.id}
               role="tab"
-              aria-selected={length === l}
-              onClick={() => setLength(l)}
-              className={`rounded-full px-4 py-1.5 ${length === l ? "bg-ink text-paper" : "text-muted hover:text-ink"}`}
+              aria-selected={pick.id === m.id}
+              onClick={() => setMarket(m.id)}
+              className={`rounded-full px-4 py-1.5 ${pick.id === m.id ? "bg-ink text-paper" : "text-muted hover:text-ink"}`}
             >
-              {l === "hour" ? "1 hour" : "15 minutes"}
+              {m.label}
             </button>
           ))}
         </div>
@@ -81,7 +90,9 @@ export function TradeBoard() {
         <div className="mt-10 grid items-start gap-10 md:grid-cols-[1fr_380px]">
           <div>
             <h1 className="semiwide max-w-xl text-[clamp(1.6rem,3.4vw,2.4rem)] leading-tight font-extrabold">
-              Will {symbol} close above {formatPrice(live.strike)} at {hourUtc(live.endTs)}?
+              {live.vol
+                ? `Will ${symbol} close more than ${VOL_BAND_BPS / 100}% away from ${formatPrice(live.strike)} at ${hourUtc(live.endTs)}?`
+                : `Will ${symbol} close above ${formatPrice(live.strike)} at ${hourUtc(live.endTs)}?`}
             </h1>
             <div className="mt-8">
               <HourDial progress={(now - live.t0) / (live.endTs - live.t0)} price={price} strike={live.strike} symbol={symbol} />
@@ -112,7 +123,7 @@ export function TradeBoard() {
                 post it on X
               </a>
             </p>
-            <FairValue pool={live.pUp} fair={price !== null && vols?.[symbol] ? fairUpProbability(price, live.strike, vols[symbol]!, live.endTs - now) : null} />
+            <FairValue pool={live.pUp} fair={!live.vol && price !== null && vols?.[symbol] ? fairUpProbability(price, live.strike, vols[symbol]!, live.endTs - now) : null} />
           </div>
           <div className="grid gap-6">
             <TradePanel
@@ -124,7 +135,7 @@ export function TradeBoard() {
               amount={amount}
               setAmount={setAmount}
             />
-            <HedgePanel
+            {!live.vol && <HedgePanel
               symbol={symbol}
               round={live}
               price={price}
@@ -133,7 +144,7 @@ export function TradeBoard() {
                 setAmount(String(usdc));
                 document.querySelector('[aria-label="Place a bet"]')?.scrollIntoView({ block: "nearest" });
               }}
-            />
+            />}
           </div>
         </div>
       ) : (
