@@ -222,8 +222,13 @@ pub struct PmAccounts {
     pub lp_position: Pubkey,
 }
 
+/// pm-AMM accounts of the round opened with salt 0, which is what `open_round` in this harness uses.
 pub fn pm_accounts(feed_id: &[u8; 32], t0: i64) -> PmAccounts {
-    let market_id = strike::oracle::market_id_for(feed_id, t0);
+    pm_accounts_salted(feed_id, t0, 0)
+}
+
+pub fn pm_accounts_salted(feed_id: &[u8; 32], t0: i64, salt: u64) -> PmAccounts {
+    let market_id = strike::oracle::market_id_for(feed_id, t0, salt);
     let pda = |seeds: &[&[u8]], program: &Pubkey| Pubkey::find_program_address(seeds, program).0;
     let market = pda(&[b"market", &market_id.to_le_bytes()], &PM_AMM_ID);
     let yes_mint = pda(&[b"yes_mint", market.as_ref()], &PM_AMM_ID);
@@ -300,10 +305,14 @@ impl Harness {
     }
 
     pub fn open_round_ix(&self, payer: &Pubkey, feed_id: [u8; 32], t0: i64, price_update: Pubkey) -> Instruction {
-        let pm = pm_accounts(&feed_id, t0);
+        self.open_round_ix_salted(payer, feed_id, t0, price_update, 0)
+    }
+
+    pub fn open_round_ix_salted(&self, payer: &Pubkey, feed_id: [u8; 32], t0: i64, price_update: Pubkey, salt: u64) -> Instruction {
+        let pm = pm_accounts_salted(&feed_id, t0, salt);
         Instruction::new_with_bytes(
             strike::id(),
-            &strike::instruction::OpenRound { t0 }.data(),
+            &strike::instruction::OpenRound { t0, salt }.data(),
             strike::accounts::OpenRound {
                 payer: *payer,
                 config: self.config,

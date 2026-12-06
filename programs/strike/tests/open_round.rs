@@ -102,3 +102,53 @@ fn open_round_twice_fails() {
     h.open_round(T0, T0 + 5, 1).unwrap();
     assert!(h.open_round(T0, T0 + 6, 1).is_err());
 }
+
+#[test]
+fn open_round_survives_a_squatted_market_id() {
+    // pm-AMM market addresses depend only on the market id, so anyone can create the market a
+    // round would use before the round opens. The opener's salt moves the round to a fresh id.
+    let mut h = setup();
+    h.with_sol_asset();
+    h.set_time(T0 + 5);
+    let (mallory, _) = h.new_user(0);
+    let squatted = pm_accounts_salted(&SOL_FEED, T0, 7);
+    let ix = anchor_lang::solana_program::instruction::Instruction::new_with_bytes(
+        PM_AMM_ID,
+        &anchor_lang::InstructionData::data(&strike::pm_amm::client::args::InitializeMarket {
+            market_id: strike::oracle::market_id_for(&SOL_FEED, T0, 7),
+            end_ts: T0 + ROUND_SECS,
+            name: "squat".to_string(),
+            initial_price_bps: 5000,
+        }),
+        anchor_lang::ToAccountMetas::to_account_metas(
+            &strike::pm_amm::client::accounts::InitializeMarket {
+                authority: solana_signer::Signer::pubkey(&mallory),
+                market: squatted.market,
+                collateral_mint: h.usdc_mint,
+                yes_mint: squatted.yes_mint,
+                no_mint: squatted.no_mint,
+                vault: squatted.vault,
+                yes_metadata: squatted.yes_metadata,
+                no_metadata: squatted.no_metadata,
+                token_metadata_program: METAPLEX_ID,
+                system_program: anchor_lang::solana_program::system_program::ID,
+                token_program: anchor_spl::token::ID,
+                rent: anchor_lang::pubkey!("SysvarRent111111111111111111111111111111111"),
+            },
+            None,
+        ),
+    );
+    h.send(&[compute_budget_ix(1_400_000), ix], &[&mallory]).unwrap();
+
+    let (keeper, _) = h.new_user(0);
+    let update = h.write_price_update(SOL_FEED, 15_000_000_000, -8, T0, T0 - 1, true);
+    let payer = solana_signer::Signer::pubkey(&keeper);
+    let blocked = h.open_round_ix_salted(&payer, SOL_FEED, T0, update, 7);
+    assert!(h.send(&[compute_budget_ix(1_400_000), blocked], &[&keeper]).is_err());
+
+    let fresh = h.open_round_ix_salted(&payer, SOL_FEED, T0, update, 8);
+    h.send(&[compute_budget_ix(1_400_000), fresh], &[&keeper]).unwrap();
+    let round: strike::Round = h.account(&round_pda(&SOL_FEED, T0));
+    assert_eq!(round.pm_market, pm_accounts_salted(&SOL_FEED, T0, 8).market);
+    assert_eq!(round.market_id, strike::oracle::market_id_for(&SOL_FEED, T0, 8));
+}
