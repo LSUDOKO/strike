@@ -58,3 +58,9 @@ export function planActions(input: PlanInput): Action[] {
   }
   return actions;
 }
+
+/** Whole hours of rounds the treasury's SOL still pays for: pm-AMM rent is spent, the USDC seed mostly returns. */
+export function runwayHours(treasuryLamports: number, roundLamports: number, activeAssets: number): number {
+  if (activeAssets === 0) return Infinity;
+  return Math.floor(treasuryLamports / (roundLamports * activeAssets));
+}

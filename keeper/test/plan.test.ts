@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { OPEN_WINDOW_SECS, planActions, type PlanInput } from "../src/plan.js";
+import { OPEN_WINDOW_SECS, planActions, runwayHours, type PlanInput } from "../src/plan.js";
 
 const H = 3600;
 const T0 = 1_796_576_400; // an hour boundary
@@ -85,5 +85,16 @@ describe("planActions", () => {
   it("orders recycles first so freed funds can open new rounds", () => {
     const rounds = [round(SOL, T0 - H, "open"), round(SOL, T0 - 2 * H, "settled")];
     expect(planActions(input({ rounds })).map((a) => a.kind)).toEqual(["recycle", "settle", "open"]);
+  });
+});
+
+describe("runwayHours", () => {
+  it("counts whole hours of rent for every active asset", () => {
+    expect(runwayHours(1_537_759_700, 36_000_000, 3)).toBe(14);
+    expect(runwayHours(100_000_000, 36_000_000, 3)).toBe(0);
+  });
+
+  it("is unlimited with no active assets", () => {
+    expect(runwayHours(0, 36_000_000, 0)).toBe(Infinity);
   });
 });
