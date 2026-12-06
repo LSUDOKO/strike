@@ -26,7 +26,7 @@ the way the Pyth price says.
 | Step | Who | What happens on-chain |
 |---|---|---|
 | Open | anyone, within 120 s of the hour | Strike reads the first Pyth update published at or after `t0`, stores it as the strike, creates a pm-AMM market whose authority is Strike's treasury PDA, and seeds it with 50 mUSDC at 50% |
-| Trade | traders | Swap USDC for Up (pm-AMM YES) or Down (pm-AMM NO) until the hour ends; 2% fee, half to the pm-AMM protocol, half to Strike's treasury |
+| Trade | traders | Swap USDC for Up (pm-AMM YES) or Down (pm-AMM NO), or sell back, until the hour ends; 2% fee, half to the pm-AMM protocol, half to Strike's treasury |
 | Settle | anyone | Strike reads the first Pyth update at or after `t0 + 1h`. Up wins if it is above the strike, otherwise Down (a tie is Down). Strike resolves the market by CPI |
 | Recycle | anyone | Strike claims the treasury's LP residuals and winnings, returning what is left of the seed to the treasury |
 | Claim | winners | pm-AMM `claim_winnings` pays 1 USDC per winning token, before or after recycle |
@@ -86,6 +86,7 @@ P = Φ((y − x) / (L₀·√(T − t))) straight from the pool's reserves.
 | `keeper` | Opens, settles and recycles rounds every 15 s; posts Pyth updates from Hermes |
 | `app` | Next.js app: trade the live hour, hedge a Phoenix perp, see positions and claim, browse settled rounds |
 | `deployments/devnet.json` | Program, config, treasury and asset addresses |
+| `docs/architecture.md` | Components, one round step by step, failure handling, with a diagram |
 | `docs/design.md` | Design spec |
 
 ## Run it
