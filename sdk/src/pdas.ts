@@ -27,6 +27,13 @@ export const roundPda = (feedId: Uint8Array, t0: number, programId = STRIKE_PROG
 /** A Round account does not store its kind; its address does. */
 export const roundKind = (address: PublicKey, feedId: Uint8Array, t0: number, roundSecs: number, programId = STRIKE_PROGRAM_ID) =>
   roundPda(feedId, t0, programId, roundSecs, KIND.volatility).equals(address) ? KIND.volatility : KIND.direction;
+export const parlayPda = (owner: PublicKey, nonce: bigint, programId = STRIKE_PROGRAM_ID) => {
+  const n = new Uint8Array(8);
+  new DataView(n.buffer).setBigUint64(0, nonce, true);
+  return find([enc("parlay"), owner.toBytes(), n], programId);
+};
+export const parlayAuthPda = (parlay: PublicKey, programId = STRIKE_PROGRAM_ID) =>
+  find([enc("parlay_auth"), parlay.toBytes()], programId);
 export const volSeriesPda = (feedId: Uint8Array, programId = STRIKE_PROGRAM_ID) => find([enc("vol"), feedId], programId);
 export const shortSeriesPda = (feedId: Uint8Array, programId = STRIKE_PROGRAM_ID) =>
   find([enc("short"), feedId], programId);

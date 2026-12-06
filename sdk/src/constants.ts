@@ -32,6 +32,9 @@ export const SHORT_ROUND_SECS = 900;
 export const KIND = { direction: 0, volatility: 1 } as const;
 export type RoundKind = (typeof KIND)[keyof typeof KIND];
 export const VOL_BAND_BPS = 40;
+/** Parlay limits and states (programs/strike/src/instructions/parlay.rs). */
+export const MAX_PARLAY_STAKE = 10_000_000n;
+export const PARLAY_STATUS = ["live", "won", "lost", "cashed out"] as const;
 /** pm-AMM rejects markets with 300 s or less left. */
 export const MIN_TRADING_SECS = 300;
 

@@ -18,9 +18,9 @@ import {
 import idl from "./idl/strike.json" with { type: "json" };
 import type { Strike } from "./idl/strike.js";
 import { encodeSymbol } from "./bytes.js";
-import { DEFAULT_ROUND_SECS, METAPLEX_PROGRAM_ID, PM_AMM_PROGRAM_ID, SHORT_ROUND_SECS, STRIKE_PROGRAM_ID } from "./constants.js";
+import { DEFAULT_ROUND_SECS, METAPLEX_PROGRAM_ID, OUTCOME, PM_AMM_DAO, PM_AMM_PROGRAM_ID, SHORT_ROUND_SECS, STRIKE_PROGRAM_ID } from "./constants.js";
 import { marketIdFor } from "./marketId.js";
-import { assetPda, ata, configPda, pmAccounts, roundPda, shortSeriesPda, treasuryPda, volSeriesPda } from "./pdas.js";
+import { assetPda, ata, configPda, parlayAuthPda, parlayPda, pmAccounts, roundPda, shortSeriesPda, treasuryPda, volSeriesPda } from "./pdas.js";
 
 // Node loads Anchor's CJS build (exports under `default`); bundlers load its ESM build (named only).
 const anchor = (Reflect.get(anchorNs, "default") ?? anchorNs) as typeof anchorNs;
@@ -44,6 +44,11 @@ export function readOnlyWallet(): WalletLike {
 export type ConfigAccount = Awaited<ReturnType<ProgramT<Strike>["account"]["config"]["fetch"]>>;
 export type AssetAccount = Awaited<ReturnType<ProgramT<Strike>["account"]["asset"]["fetch"]>>;
 export type RoundAccount = Awaited<ReturnType<ProgramT<Strike>["account"]["round"]["fetch"]>>;
+export type ParlayAccount = Awaited<ReturnType<ProgramT<Strike>["account"]["parlay"]["fetch"]>>;
+export interface ParlayLeg {
+  feedId: Uint8Array;
+  side: "up" | "down";
+}
 
 export class StrikeClient {
   readonly program: ProgramT<Strike>;
@@ -284,5 +289,132 @@ export class StrikeClient {
       createAssociatedTokenAccountIdempotentInstruction(payer, treasuryNo, this.treasury, pm.noMint),
       recycle,
     ] as TransactionInstruction[];
+  }
+
+  // ---------- parlays ----------
+
+  fetchParlays(owner?: PublicKey): Promise<{ publicKey: PublicKey; account: ParlayAccount }[]> {
+    return this.program.account.parlay.all(owner ? [{ memcmp: { offset: 8, bytes: owner.toBase58() } }] : []);
+  }
+
+  /** Buys the first leg in the hourly round at `t0`; `minOut` should come from a simulated quote. */
+  async createParlayIx(owner: PublicKey, nonce: bigint, legs: ParlayLeg[], t0: number, stake: bigint, minOut: bigint, collateralMint: PublicKey) {
+    const parlay = parlayPda(owner, nonce, this.programId);
+    const auth = parlayAuthPda(parlay, this.programId);
+    const round = await this.fetchRound(legs[0].feedId, t0);
+    if (!round) throw new Error(`No round at ${t0}`);
+    const pm = pmAccounts(BigInt(round.marketId.toString()), this.programId);
+    return this.program.methods
+      .createParlay(
+        new BN(nonce.toString()),
+        legs.map((l) => Array.from(l.feedId)),
+        Buffer.from(legs.map((l) => (l.side === "up" ? OUTCOME.up : OUTCOME.down))),
+        new BN(t0),
+        new BN(stake.toString()),
+        new BN(minOut.toString()),
+      )
+      .accountsStrict({
+        owner,
+        config: this.config,
+        parlay,
+        auth,
+        round: roundPda(legs[0].feedId, t0, this.programId),
+        ownerUsdc: ata(owner, collateralMint),
+        authUsdc: ata(auth, collateralMint),
+        authYes: ata(auth, pm.yesMint),
+        authNo: ata(auth, pm.noMint),
+        pmMarket: pm.market,
+        collateralMint,
+        yesMint: pm.yesMint,
+        noMint: pm.noMint,
+        pmVault: pm.vault,
+        daoUsdc: ata(PM_AMM_DAO, collateralMint),
+        treasuryUsdc: ata(this.treasury, collateralMint),
+        treasury: this.treasury,
+        pmAmmProgram: PM_AMM_PROGRAM_ID,
+        tokenProgram: TOKEN_PROGRAM_ID,
+        associatedTokenProgram: ASSOCIATED_TOKEN_PROGRAM_ID,
+        systemProgram: SystemProgram.programId,
+      })
+      .instruction();
+  }
+
+  /**
+   * Permissionless. Claims the held leg and buys the next one, or ends the parlay. Creates the
+   * parlay's accounts for the next round's mints first, paid by `payer`.
+   */
+  async advanceParlayIxs(payer: PublicKey, parlay: PublicKey, p: ParlayAccount, collateralMint: PublicKey) {
+    const auth = parlayAuthPda(parlay, this.programId);
+    const t0 = p.t0.toNumber();
+    const feed = Uint8Array.from(p.feeds[p.leg]);
+    const round = await this.fetchRound(feed, t0);
+    if (!round) throw new Error(`No round at ${t0}`);
+    const pm = pmAccounts(BigInt(round.marketId.toString()), this.programId);
+
+    // The next leg's accounts. Unused when this is the last leg or the next round never opened, but
+    // the instruction still takes them as writable, so fill with fresh addresses.
+    const filler = () => Keypair.generate().publicKey;
+    const config = (await this.fetchConfig())!;
+    const nextT0 = t0 + config.roundSecs.toNumber();
+    const last = p.leg + 1 >= p.legs;
+    const nextFeed = last ? feed : Uint8Array.from(p.feeds[p.leg + 1]);
+    const nextRoundKey = last ? filler() : roundPda(nextFeed, nextT0, this.programId);
+    const nextRound = last ? null : await this.fetchRound(nextFeed, nextT0);
+    const next = nextRound ? pmAccounts(BigInt(nextRound.marketId.toString()), this.programId) : null;
+    const pre: TransactionInstruction[] = next
+      ? [
+          createAssociatedTokenAccountIdempotentInstruction(payer, ata(auth, next.yesMint), auth, next.yesMint),
+          createAssociatedTokenAccountIdempotentInstruction(payer, ata(auth, next.noMint), auth, next.noMint),
+        ]
+      : [];
+
+    const ix = await this.program.methods
+      .advanceParlay()
+      .accountsStrict({
+        config: this.config,
+        parlay,
+        auth,
+        round: roundPda(feed, t0, this.programId),
+        authUsdc: ata(auth, collateralMint),
+        authYes: ata(auth, pm.yesMint),
+        authNo: ata(auth, pm.noMint),
+        pmMarket: pm.market,
+        collateralMint,
+        yesMint: pm.yesMint,
+        noMint: pm.noMint,
+        pmVault: pm.vault,
+        nextRound: nextRoundKey,
+        nextMarket: next?.market ?? filler(),
+        nextYesMint: next?.yesMint ?? filler(),
+        nextNoMint: next?.noMint ?? filler(),
+        nextVault: next?.vault ?? filler(),
+        nextAuthYes: next ? ata(auth, next.yesMint) : filler(),
+        nextAuthNo: next ? ata(auth, next.noMint) : filler(),
+        daoUsdc: ata(PM_AMM_DAO, collateralMint),
+        treasuryUsdc: ata(this.treasury, collateralMint),
+        treasury: this.treasury,
+        pmAmmProgram: PM_AMM_PROGRAM_ID,
+        tokenProgram: TOKEN_PROGRAM_ID,
+      })
+      .instruction();
+    return [...pre, ix];
+  }
+
+  /** Owner only, once the parlay has ended. */
+  async withdrawParlayIx(owner: PublicKey, parlay: PublicKey, collateralMint: PublicKey) {
+    const auth = parlayAuthPda(parlay, this.programId);
+    return this.program.methods
+      .withdrawParlay()
+      .accountsStrict({
+        owner,
+        config: this.config,
+        parlay,
+        auth,
+        authUsdc: ata(auth, collateralMint),
+        ownerUsdc: ata(owner, collateralMint),
+        collateralMint,
+        tokenProgram: TOKEN_PROGRAM_ID,
+      })
+      .instruction();
   }
 }
