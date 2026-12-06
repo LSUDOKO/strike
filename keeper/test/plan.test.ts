@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { OPEN_WINDOW_SECS, planActions, runwayHours, type PlanInput } from "../src/plan.js";
+import { OPEN_WINDOW_SECS, planActions, runActions, runwayHours, type Action, type PlanInput } from "../src/plan.js";
 
 const H = 3600;
 const T0 = 1_796_576_400; // an hour boundary
@@ -96,5 +96,27 @@ describe("runwayHours", () => {
 
   it("is unlimited with no active assets", () => {
     expect(runwayHours(0, 36_000_000, 0)).toBe(Infinity);
+  });
+});
+
+describe("runActions", () => {
+  it("starts every open before any finishes, then runs the rest in turn", async () => {
+    const events: string[] = [];
+    const actions: Action[] = [
+      { kind: "open", feedId: SOL, t0: T0 },
+      { kind: "open", feedId: BTC, t0: T0 },
+      { kind: "settle", feedId: SOL, t0: T0 - H },
+      { kind: "recycle", feedId: BTC, t0: T0 - 2 * H },
+    ];
+    await runActions(actions, async (a) => {
+      events.push(`start ${a.kind}`);
+      await new Promise((r) => setTimeout(r, 5));
+      events.push(`end ${a.kind}`);
+    });
+    expect(events).toEqual([
+      "start open", "start open", "end open", "end open",
+      "start settle", "end settle",
+      "start recycle", "end recycle",
+    ]);
   });
 });

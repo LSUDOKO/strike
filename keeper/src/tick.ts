@@ -5,7 +5,7 @@ import { Wallet } from "@coral-xyz/anchor";
 import { PythSolanaReceiver } from "@pythnetwork/pyth-solana-receiver";
 import { StrikeClient, USDC_MINT, ata, bytesToHex, decodeSymbol, fetchUpdateAt, hexToBytes, randomSalt } from "@strike/sdk";
 import type { Env } from "./env.js";
-import { planActions, runwayHours, type Action, type PlanRound } from "./plan.js";
+import { planActions, runActions, runwayHours, type Action, type PlanRound } from "./plan.js";
 import { withRetry } from "./retry.js";
 
 /** Treasury SOL one round leaves behind as pm-AMM rent (measured 0.0324 SOL), plus margin. */
@@ -86,9 +86,7 @@ export async function tick(k: Keeper): Promise<Action[]> {
       k.log({ ...base, ok: false, error: err instanceof Error ? err.message : String(err) });
     }
   };
-  // Opens race the program's 120 s window, so they go together; the rest can wait their turn.
-  await Promise.all(actions.filter((a) => a.kind === "open").map(attempt));
-  for (const action of actions) if (action.kind !== "open") await attempt(action);
+  await runActions(actions, attempt);
   return actions;
 }
 

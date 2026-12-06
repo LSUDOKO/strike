@@ -60,6 +60,15 @@ export function planActions(input: PlanInput): Action[] {
   return actions;
 }
 
+/**
+ * Runs a tick's actions: the opens together, because they race the program's 120 s window, then the
+ * rest one at a time. `attempt` must not throw.
+ */
+export async function runActions(actions: Action[], attempt: (action: Action) => Promise<void>): Promise<void> {
+  await Promise.all(actions.filter((a) => a.kind === "open").map(attempt));
+  for (const action of actions) if (action.kind !== "open") await attempt(action);
+}
+
 /** Whole hours of rounds the treasury's SOL still pays for: pm-AMM rent is spent, the USDC seed mostly returns. */
 export function runwayHours(treasuryLamports: number, roundLamports: number, activeAssets: number): number {
   if (activeAssets === 0) return Infinity;
