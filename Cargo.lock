@@ -4902,8 +4902,10 @@ dependencies = [
  "litesvm",
  "litesvm-token",
  "pyth-solana-receiver-sdk",
+ "solana-account",
  "solana-keypair",
  "solana-message",
+ "solana-sha256-hasher",
  "solana-signer",
  "solana-transaction",
 ]

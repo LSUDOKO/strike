@@ -196,3 +196,146 @@ pub fn assert_err_code(res: TransactionResult, code: u32) {
         err.meta.logs
     );
 }
+
+// ---------- rounds ----------
+
+pub const RECEIVER_ID: Pubkey = pyth_solana_receiver_sdk::ID;
+pub const SOL_FEED: [u8; 32] = [0xef; 32];
+/// An hour boundary (2026-12-06 17:00 UTC).
+pub const T0: i64 = 1_796_576_400;
+
+pub fn code(e: strike::error::StrikeError) -> u32 {
+    u32::from(e)
+}
+
+pub fn round_pda(feed_id: &[u8; 32], t0: i64) -> Pubkey {
+    Pubkey::find_program_address(&[strike::ROUND_SEED, feed_id, &t0.to_le_bytes()], &strike::id()).0
+}
+
+pub struct PmAccounts {
+    pub market: Pubkey,
+    pub yes_mint: Pubkey,
+    pub no_mint: Pubkey,
+    pub vault: Pubkey,
+    pub yes_metadata: Pubkey,
+    pub no_metadata: Pubkey,
+    pub lp_position: Pubkey,
+}
+
+pub fn pm_accounts(feed_id: &[u8; 32], t0: i64) -> PmAccounts {
+    let market_id = strike::oracle::market_id_for(feed_id, t0);
+    let pda = |seeds: &[&[u8]], program: &Pubkey| Pubkey::find_program_address(seeds, program).0;
+    let market = pda(&[b"market", &market_id.to_le_bytes()], &PM_AMM_ID);
+    let yes_mint = pda(&[b"yes_mint", market.as_ref()], &PM_AMM_ID);
+    let no_mint = pda(&[b"no_mint", market.as_ref()], &PM_AMM_ID);
+    PmAccounts {
+        market,
+        yes_mint,
+        no_mint,
+        vault: pda(&[b"vault", market.as_ref()], &PM_AMM_ID),
+        yes_metadata: pda(&[b"metadata", METAPLEX_ID.as_ref(), yes_mint.as_ref()], &METAPLEX_ID),
+        no_metadata: pda(&[b"metadata", METAPLEX_ID.as_ref(), no_mint.as_ref()], &METAPLEX_ID),
+        lp_position: pda(&[b"lp", market.as_ref(), treasury_pda().as_ref()], &PM_AMM_ID),
+    }
+}
+
+pub fn compute_budget_ix(units: u32) -> Instruction {
+    let mut data = vec![2u8];
+    data.extend_from_slice(&units.to_le_bytes());
+    Instruction::new_with_bytes(anchor_lang::pubkey!("ComputeBudget111111111111111111111111111111"), &data, vec![])
+}
+
+impl Harness {
+    pub fn set_time(&mut self, ts: i64) {
+        let mut clock: anchor_lang::prelude::Clock = self.svm.get_sysvar();
+        clock.unix_timestamp = ts;
+        self.svm.set_sysvar(&clock);
+    }
+
+    /// Writes a PriceUpdateV2 owned by the Pyth receiver at a fresh address.
+    pub fn write_price_update(
+        &mut self,
+        feed_id: [u8; 32],
+        price: i64,
+        expo: i32,
+        publish_time: i64,
+        prev_publish_time: i64,
+        full: bool,
+    ) -> Pubkey {
+        use pyth_solana_receiver_sdk::price_update::{PriceFeedMessage, PriceUpdateV2, VerificationLevel};
+        let update = PriceUpdateV2 {
+            write_authority: Pubkey::new_unique(),
+            verification_level: if full { VerificationLevel::Full } else { VerificationLevel::Partial { num_signatures: 5 } },
+            price_message: PriceFeedMessage {
+                feed_id,
+                price,
+                conf: 1,
+                exponent: expo,
+                publish_time,
+                prev_publish_time,
+                ema_price: price,
+                ema_conf: 1,
+            },
+            posted_slot: 1,
+        };
+        let mut data = Vec::new();
+        anchor_lang::AccountSerialize::try_serialize(&update, &mut data).unwrap();
+        let address = Pubkey::new_unique();
+        let lamports = self.svm.minimum_balance_for_rent_exemption(data.len());
+        self.svm
+            .set_account(
+                address,
+                solana_account::Account { lamports, data, owner: RECEIVER_ID, executable: false, rent_epoch: 0 },
+            )
+            .unwrap();
+        address
+    }
+
+    /// Config initialised and SOL added as an active asset.
+    pub fn with_sol_asset(&mut self) {
+        self.init_config();
+        let admin = self.admin.insecure_clone();
+        let ix = self.add_asset_ix(&admin.pubkey(), SOL_FEED, "SOL");
+        self.send(&[ix], &[&admin]).unwrap();
+    }
+
+    pub fn open_round_ix(&self, payer: &Pubkey, feed_id: [u8; 32], t0: i64, price_update: Pubkey) -> Instruction {
+        let pm = pm_accounts(&feed_id, t0);
+        Instruction::new_with_bytes(
+            strike::id(),
+            &strike::instruction::OpenRound { t0 }.data(),
+            strike::accounts::OpenRound {
+                payer: *payer,
+                config: self.config,
+                asset: asset_pda(&feed_id),
+                round: round_pda(&feed_id, t0),
+                price_update,
+                treasury: self.treasury,
+                treasury_usdc: self.treasury_usdc,
+                collateral_mint: self.usdc_mint,
+                pm_market: pm.market,
+                yes_mint: pm.yes_mint,
+                no_mint: pm.no_mint,
+                pm_vault: pm.vault,
+                yes_metadata: pm.yes_metadata,
+                no_metadata: pm.no_metadata,
+                lp_position: pm.lp_position,
+                pm_amm_program: PM_AMM_ID,
+                token_metadata_program: METAPLEX_ID,
+                token_program: anchor_spl::token::ID,
+                system_program: system_program::ID,
+                rent: anchor_lang::pubkey!("SysvarRent111111111111111111111111111111111"),
+            }
+            .to_account_metas(None),
+        )
+    }
+
+    /// Opens the SOL round at `t0` with strike `price` (expo -8) at `now`.
+    pub fn open_round(&mut self, t0: i64, now: i64, price: i64) -> TransactionResult {
+        self.set_time(now);
+        let update = self.write_price_update(SOL_FEED, price, -8, t0, t0 - 1, true);
+        let (keeper, _) = self.new_user(0);
+        let ix = self.open_round_ix(&keeper.pubkey(), SOL_FEED, t0, update);
+        self.send(&[compute_budget_ix(1_400_000), ix], &[&keeper])
+    }
+}

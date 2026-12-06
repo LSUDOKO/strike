@@ -1,0 +1,95 @@
+mod common;
+
+use common::*;
+use strike::error::StrikeError;
+use strike::pm_amm::accounts::Market;
+use strike::Round;
+
+#[test]
+fn open_round_creates_market_owned_by_treasury() {
+    let mut h = setup();
+    h.with_sol_asset();
+    let treasury_before = h.token_balance(&h.treasury_usdc);
+    let res = h.open_round(T0, T0 + 5, 15_000_000_000);
+    let meta = res.unwrap_or_else(|e| panic!("{:#?}", e.meta.logs));
+    println!("open_round CU: {}", meta.compute_units_consumed);
+
+    let round: Round = h.account(&round_pda(&SOL_FEED, T0));
+    let pm = pm_accounts(&SOL_FEED, T0);
+    assert_eq!(round.strike_price, 15_000_000_000);
+    assert_eq!(round.strike_expo, -8);
+    assert_eq!(round.strike_publish_time, T0);
+    assert_eq!(round.end_ts, T0 + ROUND_SECS);
+    assert_eq!(round.pm_market, pm.market);
+    assert_eq!(round.status, strike::STATUS_OPEN);
+
+    let market: Market = h.account(&pm.market);
+    assert_eq!(market.authority, h.treasury);
+    assert_eq!(market.end_ts, T0 + ROUND_SECS);
+    assert!(market.l_zero > 0);
+    assert_eq!(h.token_balance(&h.treasury_usdc), treasury_before - SEED_USDC);
+}
+
+#[test]
+fn open_round_accepts_strike_published_after_t0() {
+    let mut h = setup();
+    h.with_sol_asset();
+    h.set_time(T0 + 30);
+    let update = h.write_price_update(SOL_FEED, 15_000_000_000, -8, T0 + 2, T0 - 1, true);
+    let (keeper, _) = h.new_user(0);
+    let ix = h.open_round_ix(&solana_signer::Signer::pubkey(&keeper), SOL_FEED, T0, update);
+    h.send(&[compute_budget_ix(1_400_000), ix], &[&keeper]).unwrap();
+    let round: Round = h.account(&round_pda(&SOL_FEED, T0));
+    assert_eq!(round.strike_publish_time, T0 + 2);
+}
+
+#[test]
+fn open_round_rejects_unaligned_t0() {
+    let mut h = setup();
+    h.with_sol_asset();
+    assert_err_code(h.open_round(T0 + 60, T0 + 120, 1), code(StrikeError::UnalignedT0));
+}
+
+#[test]
+fn open_round_rejects_future_t0() {
+    let mut h = setup();
+    h.with_sol_asset();
+    assert_err_code(h.open_round(T0, T0 - 1, 1), code(StrikeError::RoundNotStarted));
+}
+
+#[test]
+fn open_round_rejects_late() {
+    let mut h = setup();
+    h.with_sol_asset();
+    assert_err_code(h.open_round(T0, T0 + ROUND_SECS - 299, 1), code(StrikeError::RoundTooLate));
+}
+
+#[test]
+fn open_round_rejects_paused_asset() {
+    let mut h = setup();
+    h.with_sol_asset();
+    let admin = h.admin.insecure_clone();
+    let ix = h.set_asset_active_ix(&solana_signer::Signer::pubkey(&admin), SOL_FEED, false);
+    h.send(&[ix], &[&admin]).unwrap();
+    assert_err_code(h.open_round(T0, T0 + 5, 1), code(StrikeError::AssetPaused));
+}
+
+#[test]
+fn open_round_rejects_stale_strike() {
+    let mut h = setup();
+    h.with_sol_asset();
+    h.set_time(T0 + 30);
+    // Published after t0 but not the first update after t0.
+    let update = h.write_price_update(SOL_FEED, 1, -8, T0 + 10, T0 + 5, true);
+    let (keeper, _) = h.new_user(0);
+    let ix = h.open_round_ix(&solana_signer::Signer::pubkey(&keeper), SOL_FEED, T0, update);
+    assert_err_code(h.send(&[compute_budget_ix(1_400_000), ix], &[&keeper]), code(StrikeError::PriceNotFirst));
+}
+
+#[test]
+fn open_round_twice_fails() {
+    let mut h = setup();
+    h.with_sol_asset();
+    h.open_round(T0, T0 + 5, 1).unwrap();
+    assert!(h.open_round(T0, T0 + 6, 1).is_err());
+}
