@@ -75,7 +75,17 @@ export function TradeBoard() {
               >
                 Share this round as a Blink
               </a>
-              <span className="text-muted"> so anyone can bet on it from a link</span>
+              <span className="text-muted"> or </span>
+              <a
+                className="font-semibold text-strike underline underline-offset-4"
+                target="_blank"
+                rel="noreferrer"
+                href={`https://x.com/intent/post?text=${encodeURIComponent(
+                  `Will ${symbol} close above ${formatPrice(live.strike)} at ${hourUtc(live.endTs)}? Up is at ${Math.round((live.pUp ?? 0.5) * 100)}% on Strike.`,
+                )}&url=${encodeURIComponent(`https://dial.to/?action=${encodeURIComponent(`solana-action:${window.location.origin}/api/actions/bet?symbol=${symbol}`)}&cluster=devnet`)}`}
+              >
+                post it on X
+              </a>
             </p>
             <FairValue pool={live.pUp} fair={price !== null && vols?.[symbol] ? fairUpProbability(price, live.strike, vols[symbol]!, live.endTs - now) : null} />
           </div>
