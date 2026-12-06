@@ -3,26 +3,30 @@ import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
 import { useConnection, useWallet } from "@solana/wallet-adapter-react";
 import { useWalletModal } from "@solana/wallet-adapter-react-ui";
-import { PublicKey } from "@solana/web3.js";
 import { TOKEN_PROGRAM_ID } from "@solana/spl-token";
-import { claimIx } from "@strike/sdk/browser";
-import { useBoard } from "@/lib/hooks";
+import { claimIx, swapIxs } from "@strike/sdk/browser";
+import { useBoard, useNow } from "@/lib/hooks";
 import { dateHourUtc, explorer, formatPrice, formatUsdc } from "@/lib/format";
-import { buildTx, explainError } from "@/lib/tx";
+import { buildTx, explainError, marketKeys, quoteSwap } from "@/lib/tx";
 import type { RoundView } from "@/lib/types";
 
 interface Position {
   round: RoundView;
   up: number;
   down: number;
+  upRaw: bigint;
+  downRaw: bigint;
 }
+
+type Held = Map<string, { ui: number; raw: bigint }>;
 
 export function Portfolio() {
   const { connection } = useConnection();
   const { publicKey, sendTransaction } = useWallet();
   const { setVisible } = useWalletModal();
   const { data: board, error } = useBoard();
-  const [held, setHeld] = useState<{ owner: string; byMint: Map<string, number> } | null>(null);
+  const now = useNow();
+  const [held, setHeld] = useState<{ owner: string; byMint: Held } | null>(null);
   const balances = publicKey && held?.owner === publicKey.toBase58() ? held.byMint : null;
   const [busy, setBusy] = useState<string | null>(null);
   const [message, setMessage] = useState<{ ok: boolean; text: string; sig?: string } | null>(null);
@@ -33,8 +37,11 @@ export function Portfolio() {
     const res = await connection
       .getParsedTokenAccountsByOwner(publicKey, { programId: TOKEN_PROGRAM_ID })
       .catch(() => ({ value: [] }));
-    const byMint = new Map<string, number>(
-      res.value.map((a) => [a.account.data.parsed.info.mint as string, a.account.data.parsed.info.tokenAmount.uiAmount as number]),
+    const byMint: Held = new Map(
+      res.value.map((a) => {
+        const { mint, tokenAmount } = a.account.data.parsed.info;
+        return [mint as string, { ui: tokenAmount.uiAmount as number, raw: BigInt(tokenAmount.amount as string) }];
+      }),
     );
     setHeld({ owner, byMint });
   }, [publicKey, connection]);
@@ -56,34 +63,56 @@ export function Portfolio() {
   if (!board || !balances) return <p className="py-24 text-muted">{error ?? "Reading your token accounts…"}</p>;
 
   const positions: Position[] = board.rounds
-    .map((round) => ({ round, up: balances.get(round.yesMint) ?? 0, down: balances.get(round.noMint) ?? 0 }))
-    .filter((p) => p.up > 0 || p.down > 0);
-  const usdc = balances.get(board.collateralMint) ?? 0;
+    .map((round) => {
+      const up = balances.get(round.yesMint);
+      const down = balances.get(round.noMint);
+      return { round, up: up?.ui ?? 0, down: down?.ui ?? 0, upRaw: up?.raw ?? 0n, downRaw: down?.raw ?? 0n };
+    })
+    .filter((p) => p.upRaw > 0n || p.downRaw > 0n);
+  const usdc = balances.get(board.collateralMint)?.ui ?? 0;
 
-  async function claim(p: Position) {
-    if (!publicKey || !board) return;
-    setBusy(p.round.round);
+  async function send(round: RoundView, label: string, run: () => Promise<{ text: string; sig: string }>) {
+    setBusy(`${round.round}:${label}`);
     setMessage(null);
     try {
-      const keys = {
-        market: new PublicKey(p.round.market),
-        yesMint: new PublicKey(p.round.yesMint),
-        noMint: new PublicKey(p.round.noMint),
-        vault: new PublicKey(p.round.vault),
-        collateralMint: new PublicKey(board.collateralMint),
-      };
-      const { tx, blockhash, lastValidBlockHeight } = await buildTx(connection, publicKey, [claimIx(publicKey, keys)]);
-      const sig = await sendTransaction(tx, connection);
-      const res = await connection.confirmTransaction({ signature: sig, blockhash, lastValidBlockHeight }, "confirmed");
-      if (res.value.err) throw new Error(JSON.stringify(res.value.err));
-      const won = p.round.outcome === "up" ? p.up : p.down;
-      setMessage({ ok: true, text: won > 0 ? `Claimed ${formatUsdc(won)} mUSDC` : "Cleared the losing position", sig });
+      setMessage({ ok: true, ...(await run()) });
       await loadBalances();
     } catch (err) {
       setMessage({ ok: false, text: explainError(err) });
     } finally {
       setBusy(null);
     }
+  }
+
+  async function sign(ixs: Parameters<typeof buildTx>[2]): Promise<string> {
+    if (!publicKey) throw new Error("Connect a wallet first");
+    const { tx, blockhash, lastValidBlockHeight } = await buildTx(connection, publicKey, ixs);
+    const sig = await sendTransaction(tx, connection);
+    const res = await connection.confirmTransaction({ signature: sig, blockhash, lastValidBlockHeight }, "confirmed");
+    if (res.value.err) throw new Error(JSON.stringify(res.value.err));
+    return sig;
+  }
+
+  function claim(p: Position) {
+    return send(p.round, "claim", async () => {
+      const sig = await sign([claimIx(publicKey!, marketKeys(p.round, board!.collateralMint))]);
+      const won = p.round.outcome === "up" ? p.up : p.down;
+      return { text: won > 0 ? `Claimed ${formatUsdc(won)} mUSDC` : "Cleared the losing position", sig };
+    });
+  }
+
+  function sell(p: Position, side: "up" | "down") {
+    return send(p.round, side, async () => {
+      const keys = marketKeys(p.round, board!.collateralMint);
+      const direction = side === "up" ? "YesToUsdc" : "NoToUsdc";
+      const amount = side === "up" ? p.upRaw : p.downRaw;
+      const quote = await quoteSwap(connection, publicKey!, keys, direction, amount);
+      // Accept up to 2% less than the simulated proceeds before the program rejects the trade.
+      const minOut = (quote * 98n) / 100n;
+      const sig = await sign(swapIxs(publicKey!, keys, direction, amount, minOut > 0n ? minOut : 1n));
+      const sold = `${formatUsdc(side === "up" ? p.up : p.down)} ${side === "up" ? "Up" : "Down"}`;
+      return { text: `Sold ${sold} for about ${formatUsdc(Number(quote) / 1e6)} mUSDC`, sig };
+    });
   }
 
   return (
@@ -115,15 +144,35 @@ export function Portfolio() {
       ) : (
         <ul className="mt-6 divide-y divide-line border-y border-line">
           {positions.map((p) => (
-            <PositionRow key={p.round.round} p={p} busy={busy === p.round.round} onClaim={() => claim(p)} />
+            <PositionRow
+              key={p.round.round}
+              p={p}
+              busy={busy?.startsWith(p.round.round) ? busy.slice(p.round.round.length + 1) : null}
+              tradable={now !== 0 && now < p.round.endTs - 5}
+              onClaim={() => claim(p)}
+              onSell={(side) => sell(p, side)}
+            />
           ))}
         </ul>
+      )}
+      {positions.some((p) => p.round.outcome === null) && (
+        <p className="mt-4 text-sm text-muted">
+          You can sell Up or Down back to the pool until five seconds before the hour ends, at the pool&rsquo;s price less the 2% fee.
+        </p>
       )}
     </>
   );
 }
 
-function PositionRow({ p, busy, onClaim }: { p: Position; busy: boolean; onClaim: () => void }) {
+interface RowProps {
+  p: Position;
+  busy: string | null;
+  tradable: boolean;
+  onClaim: () => void;
+  onSell: (side: "up" | "down") => void;
+}
+
+function PositionRow({ p, busy, tradable, onClaim, onSell }: RowProps) {
   const r = p.round;
   const settled = r.outcome !== null;
   const won = r.outcome === "up" ? p.up : r.outcome === "down" ? p.down : 0;
@@ -147,11 +196,26 @@ function PositionRow({ p, busy, onClaim }: { p: Position; busy: boolean; onClaim
       {settled ? (
         <button
           onClick={onClaim}
-          disabled={busy}
+          disabled={busy !== null}
           className={`rounded-full px-6 py-3 font-semibold disabled:opacity-40 ${won > 0 ? "bg-up text-white" : "border border-line text-muted"}`}
         >
           {busy ? "Confirm in your wallet" : won > 0 ? `Claim ${formatUsdc(won)} mUSDC` : "Clear losing tokens"}
         </button>
+      ) : tradable ? (
+        <div className="flex flex-wrap gap-2">
+          {(["up", "down"] as const)
+            .filter((side) => (side === "up" ? p.upRaw : p.downRaw) > 0n)
+            .map((side) => (
+              <button
+                key={side}
+                onClick={() => onSell(side)}
+                disabled={busy !== null}
+                className={`rounded-full border-2 px-5 py-2.5 font-semibold disabled:opacity-40 ${side === "up" ? "border-up text-up" : "border-down text-down"}`}
+              >
+                {busy === side ? "Confirm in your wallet" : `Sell ${side === "up" ? "Up" : "Down"}`}
+              </button>
+            ))}
+        </div>
       ) : (
         <span className="text-sm text-muted">Settles after {dateHourUtc(r.endTs)}</span>
       )}
