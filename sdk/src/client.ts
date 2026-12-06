@@ -1,4 +1,4 @@
-import anchorPkg from "@anchor-lang/core";
+import * as anchorNs from "@anchor-lang/core";
 import type { Program as ProgramT } from "@anchor-lang/core";
 import {
   Connection,
@@ -21,7 +21,9 @@ import { encodeSymbol } from "./bytes.js";
 import { METAPLEX_PROGRAM_ID, PM_AMM_PROGRAM_ID, STRIKE_PROGRAM_ID } from "./constants.js";
 import { assetPda, ata, configPda, pmAccounts, roundPda, treasuryPda } from "./pdas.js";
 
-const { AnchorProvider, BN, Program } = anchorPkg;
+// Node loads Anchor's CJS build (exports under `default`); bundlers load its ESM build (named only).
+const anchor = (Reflect.get(anchorNs, "default") ?? anchorNs) as typeof anchorNs;
+const { AnchorProvider, BN, Program } = anchor;
 
 export interface WalletLike {
   publicKey: PublicKey;
