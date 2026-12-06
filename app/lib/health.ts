@@ -1,4 +1,4 @@
-import type { Board } from "./types";
+import { isHourly, type Board } from "./types";
 
 /** Rent one round leaves in pm-AMM accounts, with margin; matches the keeper's figure. */
 const ROUND_SOL = 0.036;
@@ -19,7 +19,7 @@ export interface Health {
 export function health(board: Board, now: number): Health {
   const t0 = Math.floor(now / board.roundSecs) * board.roundSecs;
   const active = board.assets.filter((a) => a.active);
-  const live = board.rounds.filter((r) => r.t0 === t0 && !r.vol && r.endTs - r.t0 === board.roundSecs);
+  const live = board.rounds.filter((r) => r.t0 === t0 && isHourly(r, board.roundSecs));
   const runwayHours = active.length ? Math.floor(board.treasury.sol / (ROUND_SOL * active.length)) : Infinity;
   const problems: string[] = [];
   if (now - t0 > 150) {

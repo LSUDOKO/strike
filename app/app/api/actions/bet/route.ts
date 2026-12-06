@@ -1,6 +1,7 @@
 import { Connection, PublicKey, TransactionMessage, VersionedTransaction } from "@solana/web3.js";
 import { ata, swapIxs, type MarketKeys } from "@strike/sdk";
 import { loadBoard, rpcUrl } from "@/lib/server";
+import { isHourly } from "@/lib/types";
 
 // Solana Action (Blink): bet on the live round of ?symbol= from any Actions-aware wallet or link.
 // GET describes the action; POST returns an unsigned swap for the wallet to sign.
@@ -18,7 +19,9 @@ const MAX_USDC = 1000;
 async function liveRound(symbol: string) {
   const board = await loadBoard();
   const now = Math.floor(Date.now() / 1000);
-  const round = board.rounds.find((r) => r.symbol === symbol && r.status === "open" && r.t0 <= now && now < r.endTs - 5);
+  const round = board.rounds.find(
+    (r) => r.symbol === symbol && isHourly(r, board.roundSecs) && r.status === "open" && r.t0 <= now && now < r.endTs - 5,
+  );
   return { board, round };
 }
 

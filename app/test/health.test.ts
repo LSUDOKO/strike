@@ -17,6 +17,11 @@ const board = (rounds: RoundView[], sol = 1.5): Board => ({
 });
 
 describe("health", () => {
+  it("does not count a volatility round as the hour's round", () => {
+    const h = health(board([round("SOL", T0), { ...round("BTC", T0), vol: true }]), T0 + 200);
+    expect(h.problems).toEqual(["no round this hour for BTC"]);
+  });
+
   it("does not count a 15-minute round as the hour's round", () => {
     const h = health(board([round("SOL", T0), round("BTC", T0, 900)]), T0 + 200);
     expect(h.problems).toEqual(["no round this hour for BTC"]);

@@ -7,14 +7,14 @@ import { HourDial } from "./hour-dial";
 import { RoundList } from "./round-list";
 import { HedgePanel } from "./hedge-panel";
 import { TradePanel, type Side } from "./trade-panel";
-import type { RoundView } from "@/lib/types";
+import { isHourly, type RoundView } from "@/lib/types";
 
 /** Length of the optional short rounds (SHORT_ROUND_SECS in the program). */
 const QUARTER = 900;
 
 type Market = "hour" | "quarter" | "move";
 const MARKETS: { id: Market; label: string; has: (r: RoundView, hour: number) => boolean }[] = [
-  { id: "hour", label: "1 hour", has: (r, hour) => !r.vol && r.endTs - r.t0 === hour },
+  { id: "hour", label: "1 hour", has: isHourly },
   { id: "quarter", label: "15 minutes", has: (r) => r.endTs - r.t0 === QUARTER },
   { id: "move", label: "Big move", has: (r, hour) => r.vol && r.endTs - r.t0 === hour },
 ];

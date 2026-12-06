@@ -23,6 +23,9 @@ export interface RoundView {
   vault: string;
 }
 
+/** The regular directional round: not a 15-minute round, not a volatility round. */
+export const isHourly = (r: Pick<RoundView, "vol" | "t0" | "endTs">, roundSecs: number) => !r.vol && r.endTs - r.t0 === roundSecs;
+
 export interface Board {
   roundSecs: number;
   collateralMint: string;

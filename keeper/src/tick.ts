@@ -98,7 +98,8 @@ export async function tick(k: Keeper): Promise<Action[]> {
 }
 
 async function run(k: Keeper, action: Action): Promise<string[]> {
-  if (action.kind !== "open") return send(k, action, false);
+  // Volatility rounds open at 50%, so they skip the spot price.
+  if (action.kind !== "open" || action.vol) return send(k, action, false);
   try {
     return await send(k, action, true);
   } catch (err) {
