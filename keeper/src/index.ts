@@ -16,6 +16,9 @@ keeper.log({ event: "start", cluster: env.cluster, keeper: env.keeper.publicKey.
 let stopping = false;
 process.on("SIGINT", () => (stopping = true));
 process.on("SIGTERM", () => (stopping = true));
+// A stray promise rejected by the RPC (a 429 on a background confirm) must not stop the keeper:
+// every action is planned again from chain state on the next tick.
+process.on("unhandledRejection", (err) => keeper.log({ event: "unhandled_rejection", error: (err as Error)?.message ?? String(err) }));
 
 do {
   try {
