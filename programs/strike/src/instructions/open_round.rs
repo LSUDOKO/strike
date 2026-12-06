@@ -44,7 +44,7 @@ pub struct OpenRound<'info> {
 
     pub collateral_mint: Box<Account<'info, Mint>>,
 
-    /// CHECK: created by pm-AMM, which checks it against the market id Strike derives.
+    /// CHECK: created by pm-AMM, which checks it against the market id Strike derives from the salt.
     #[account(mut)]
     pub pm_market: UncheckedAccount<'info>,
     /// CHECK: created and checked by pm-AMM.
@@ -85,7 +85,7 @@ pub struct RoundOpened {
     pub strike_publish_time: i64,
 }
 
-pub fn handle_open_round(ctx: Context<OpenRound>, t0: i64) -> Result<()> {
+pub fn handle_open_round(ctx: Context<OpenRound>, t0: i64, salt: u64) -> Result<()> {
     let config = &ctx.accounts.config;
     let asset = &ctx.accounts.asset;
     let now = Clock::get()?.unix_timestamp;
@@ -98,7 +98,7 @@ pub fn handle_open_round(ctx: Context<OpenRound>, t0: i64) -> Result<()> {
     require!(end_ts - now > MIN_TRADING_SECS, StrikeError::RoundTooLate);
 
     let strike = first_price_at_or_after(&ctx.accounts.price_update, &asset.feed_id, t0)?;
-    let market_id = market_id_for(&asset.feed_id, t0);
+    let market_id = market_id_for(&asset.feed_id, t0, salt);
 
     let treasury_seeds: &[&[u8]] = &[TREASURY_SEED, &[config.treasury_bump]];
     let signer = &[treasury_seeds];

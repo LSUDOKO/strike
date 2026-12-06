@@ -37,8 +37,8 @@ pub mod strike {
         instructions::set_asset_active::handle_set_asset_active(ctx, active)
     }
 
-    pub fn open_round(ctx: Context<OpenRound>, t0: i64) -> Result<()> {
-        instructions::open_round::handle_open_round(ctx, t0)
+    pub fn open_round(ctx: Context<OpenRound>, t0: i64, salt: u64) -> Result<()> {
+        instructions::open_round::handle_open_round(ctx, t0, salt)
     }
 
     pub fn settle_round(ctx: Context<SettleRound>) -> Result<()> {

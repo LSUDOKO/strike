@@ -27,9 +27,12 @@ pub fn first_price_at_or_after(update: &PriceUpdateV2, feed_id: &[u8; 32], ts: i
 }
 
 /// pm-AMM market id for a round: LE u64 of the first 8 bytes of
-/// `sha256("strike" || feed_id || t0.to_le_bytes())`.
-pub fn market_id_for(feed_id: &[u8; 32], t0: i64) -> u64 {
-    let h = hashv(&[b"strike".as_ref(), feed_id.as_ref(), &t0.to_le_bytes()]);
+/// `sha256("strike" || feed_id || t0.to_le_bytes() || salt.to_le_bytes())`.
+///
+/// pm-AMM derives a market's address from its id alone, so an id anyone can predict can be taken
+/// before the round opens. The opener picks `salt`; it changes the address and nothing else.
+pub fn market_id_for(feed_id: &[u8; 32], t0: i64, salt: u64) -> u64 {
+    let h = hashv(&[b"strike".as_ref(), feed_id.as_ref(), &t0.to_le_bytes(), &salt.to_le_bytes()]);
     u64::from_le_bytes(h.to_bytes()[..8].try_into().unwrap())
 }
 
@@ -106,8 +109,9 @@ mod tests {
     #[test]
     fn market_id_vector() {
         let sol = hex32("ef0d8b6fda2ceba41da15d4095d1da392a0d2f8ed0c6c7bc0f4cfac8c280b56d");
-        assert_eq!(market_id_for(&sol, 1_796_576_400), MARKET_ID_VECTOR);
-        assert_ne!(market_id_for(&sol, 1_796_576_400), market_id_for(&sol, 1_796_580_000));
+        assert_eq!(market_id_for(&sol, 1_796_576_400, 0), MARKET_ID_VECTOR);
+        assert_ne!(market_id_for(&sol, 1_796_576_400, 0), market_id_for(&sol, 1_796_580_000, 0));
+        assert_ne!(market_id_for(&sol, 1_796_576_400, 0), market_id_for(&sol, 1_796_576_400, 1));
     }
 
     #[test]
@@ -117,8 +121,8 @@ mod tests {
         assert_eq!(compare_prices(-5, 0, 1, -8).unwrap(), Ordering::Less);
     }
 
-    // sha256("strike" || SOL feed || 1796576400 LE)[..8] as LE u64; shared with sdk/test/marketId.test.ts.
-    const MARKET_ID_VECTOR: u64 = 11_065_141_899_159_907_838;
+    // sha256("strike" || SOL feed || 1796576400 LE || 0u64 LE)[..8] as LE u64; shared with sdk/test/marketId.test.ts.
+    const MARKET_ID_VECTOR: u64 = 14_271_921_044_816_522_471;
 
     fn hex32(s: &str) -> [u8; 32] {
         let mut out = [0u8; 32];
