@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
-import { withRetry } from "../src/tick.js";
+import { withRetry } from "../src/retry.js";
 
 describe("withRetry", () => {
   it("retries transient RPC failures", async () => {

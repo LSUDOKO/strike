@@ -6,6 +6,7 @@ import { PythSolanaReceiver } from "@pythnetwork/pyth-solana-receiver";
 import { StrikeClient, USDC_MINT, ata, bytesToHex, decodeSymbol, fetchUpdateAt, hexToBytes } from "@strike/sdk";
 import type { Env } from "./env.js";
 import { planActions, type Action, type PlanRound } from "./plan.js";
+import { withRetry } from "./retry.js";
 
 /** Treasury SOL one round leaves behind as pm-AMM rent (measured 0.0324 SOL), plus margin. */
 const ROUND_LAMPORTS = 36_000_000;
@@ -68,20 +69,6 @@ export async function tick(k: Keeper): Promise<Action[]> {
     }
   }
   return actions;
-}
-
-/** Public RPC nodes lag or rate-limit; these failures pass on a fresh blockhash a moment later. */
-export const TRANSIENT = /Blockhash not found|block height exceeded|429|Too Many Requests|fetch failed|ECONNRESET|timed out/i;
-
-export async function withRetry<T>(fn: () => Promise<T>, tries = 3, delayMs = 1500): Promise<T> {
-  for (let i = 1; ; i++) {
-    try {
-      return await fn();
-    } catch (err) {
-      if (i >= tries || !TRANSIENT.test(err instanceof Error ? err.message : String(err))) throw err;
-      await new Promise((r) => setTimeout(r, delayMs * i));
-    }
-  }
 }
 
 async function run(k: Keeper, action: Action): Promise<string[]> {
