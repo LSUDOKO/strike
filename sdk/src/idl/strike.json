@@ -95,6 +95,162 @@
       ]
     },
     {
+      "name": "disable_short_rounds",
+      "discriminator": [
+        204,
+        102,
+        20,
+        218,
+        161,
+        145,
+        30,
+        248
+      ],
+      "accounts": [
+        {
+          "name": "admin",
+          "writable": true,
+          "signer": true,
+          "relations": [
+            "config"
+          ]
+        },
+        {
+          "name": "config",
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  99,
+                  111,
+                  110,
+                  102,
+                  105,
+                  103
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "name": "short_series",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  115,
+                  104,
+                  111,
+                  114,
+                  116
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "short_series.feed_id",
+                "account": "ShortSeries"
+              }
+            ]
+          }
+        }
+      ],
+      "args": []
+    },
+    {
+      "name": "enable_short_rounds",
+      "discriminator": [
+        224,
+        172,
+        87,
+        15,
+        234,
+        170,
+        74,
+        61
+      ],
+      "accounts": [
+        {
+          "name": "admin",
+          "writable": true,
+          "signer": true,
+          "relations": [
+            "config"
+          ]
+        },
+        {
+          "name": "config",
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  99,
+                  111,
+                  110,
+                  102,
+                  105,
+                  103
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "name": "asset",
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  97,
+                  115,
+                  115,
+                  101,
+                  116
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "asset.feed_id",
+                "account": "Asset"
+              }
+            ]
+          }
+        },
+        {
+          "name": "short_series",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  115,
+                  104,
+                  111,
+                  114,
+                  116
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "asset.feed_id",
+                "account": "Asset"
+              }
+            ]
+          }
+        },
+        {
+          "name": "system_program",
+          "address": "11111111111111111111111111111111"
+        }
+      ],
+      "args": []
+    },
+    {
       "name": "initialize_config",
       "discriminator": [
         208,
@@ -334,36 +490,39 @@
         },
         {
           "name": "round",
-          "writable": true,
-          "pda": {
-            "seeds": [
-              {
-                "kind": "const",
-                "value": [
-                  114,
-                  111,
-                  117,
-                  110,
-                  100
-                ]
-              },
-              {
-                "kind": "account",
-                "path": "asset.feed_id",
-                "account": "Asset"
-              },
-              {
-                "kind": "arg",
-                "path": "t0"
-              }
-            ]
-          }
+          "writable": true
         },
         {
           "name": "price_update",
           "docs": [
             "Owner is checked by Anchor: only the Pyth receiver can write these."
           ]
+        },
+        {
+          "name": "short_series",
+          "docs": [
+            "Present only when the admin has enabled 15-minute rounds for this asset."
+          ],
+          "optional": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  115,
+                  104,
+                  111,
+                  114,
+                  116
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "asset.feed_id",
+                "account": "Asset"
+              }
+            ]
+          }
         },
         {
           "name": "spot_update",
@@ -546,6 +705,10 @@
         {
           "name": "salt",
           "type": "u64"
+        },
+        {
+          "name": "round_secs",
+          "type": "i64"
         }
       ]
     },
@@ -582,31 +745,7 @@
         },
         {
           "name": "round",
-          "writable": true,
-          "pda": {
-            "seeds": [
-              {
-                "kind": "const",
-                "value": [
-                  114,
-                  111,
-                  117,
-                  110,
-                  100
-                ]
-              },
-              {
-                "kind": "account",
-                "path": "round.feed_id",
-                "account": "Round"
-              },
-              {
-                "kind": "account",
-                "path": "round.t0",
-                "account": "Round"
-              }
-            ]
-          }
+          "writable": true
         },
         {
           "name": "treasury",
@@ -1041,31 +1180,7 @@
         },
         {
           "name": "round",
-          "writable": true,
-          "pda": {
-            "seeds": [
-              {
-                "kind": "const",
-                "value": [
-                  114,
-                  111,
-                  117,
-                  110,
-                  100
-                ]
-              },
-              {
-                "kind": "account",
-                "path": "round.feed_id",
-                "account": "Round"
-              },
-              {
-                "kind": "account",
-                "path": "round.t0",
-                "account": "Round"
-              }
-            ]
-          }
+          "writable": true
         },
         {
           "name": "price_update"
@@ -1361,6 +1476,19 @@
         116,
         174
       ]
+    },
+    {
+      "name": "ShortSeries",
+      "discriminator": [
+        137,
+        207,
+        216,
+        127,
+        154,
+        20,
+        187,
+        57
+      ]
     }
   ],
   "events": [
@@ -1499,6 +1627,11 @@
       "code": 6018,
       "name": "SpotTooOld",
       "msg": "Spot price is too old to set the opening price"
+    },
+    {
+      "code": 6019,
+      "name": "RoundLengthNotAllowed",
+      "msg": "This round length is not enabled for the asset"
     }
   ],
   "types": [
@@ -1894,6 +2027,31 @@
       }
     },
     {
+      "name": "ShortSeries",
+      "docs": [
+        "Marks an asset as open for 15-minute rounds, at `[\"short\", feed_id]`. Exists or not; the admin",
+        "creates and closes it, so strangers cannot make the treasury pay for four rounds an hour."
+      ],
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "feed_id",
+            "type": {
+              "array": [
+                "u8",
+                32
+              ]
+            }
+          },
+          {
+            "name": "bump",
+            "type": "u8"
+          }
+        ]
+      }
+    },
+    {
       "name": "VerificationLevel",
       "docs": [
         "Pyth price updates are bridged to all blockchains via Wormhole.",
@@ -1951,6 +2109,19 @@
       "name": "ROUND_SEED",
       "type": "bytes",
       "value": "[114, 111, 117, 110, 100]"
+    },
+    {
+      "name": "SHORT_ROUND_SECS",
+      "docs": [
+        "Length of the short rounds an admin can enable per asset."
+      ],
+      "type": "i64",
+      "value": "900"
+    },
+    {
+      "name": "SHORT_SEED",
+      "type": "bytes",
+      "value": "[115, 104, 111, 114, 116]"
     },
     {
       "name": "TREASURY_SEED",

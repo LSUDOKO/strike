@@ -30,4 +30,18 @@ describe("pdas", () => {
   it("gives each hour its own round account", () => {
     expect(roundPda(sol, t0).equals(roundPda(sol, t0 + 3600))).toBe(false);
   });
+
+  it("keys a 15-minute round apart from the hourly round at the same t0", () => {
+    const i64 = (n: number) => {
+      const b = new Uint8Array(8);
+      new DataView(b.buffer).setBigInt64(0, BigInt(n), true);
+      return b;
+    };
+    const expected = PublicKey.findProgramAddressSync(
+      [enc("round"), sol, i64(t0), i64(900)],
+      new PublicKey("7Gc2s5TxfGmceUV3JjhMKesCpChkEVSmDE3QqUzEcy8d"),
+    )[0];
+    expect(roundPda(sol, t0, undefined, 900).equals(expected)).toBe(true);
+    expect(roundPda(sol, t0, undefined, 900).equals(roundPda(sol, t0))).toBe(false);
+  });
 });

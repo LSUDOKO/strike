@@ -26,6 +26,8 @@ export const FEEDS = {
 export type Symbol = keyof typeof FEEDS;
 
 export const DEFAULT_ROUND_SECS = 3600;
+/** Optional shorter rounds, opened for assets the admin marked with a ShortSeries. */
+export const SHORT_ROUND_SECS = 900;
 /** pm-AMM rejects markets with 300 s or less left. */
 export const MIN_TRADING_SECS = 300;
 

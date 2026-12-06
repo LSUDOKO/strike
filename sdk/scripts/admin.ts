@@ -1,5 +1,5 @@
 // Admin operations on a deployed Strike config.
-// Run: pnpm -F @strike/sdk exec tsx scripts/admin.ts <status | pause SYMBOL | resume SYMBOL> [rpcUrl]
+// Run: pnpm -F @strike/sdk exec tsx scripts/admin.ts <status | pause SYMBOL | resume SYMBOL | enable-short SYMBOL | disable-short SYMBOL> [rpcUrl]
 // Pausing an asset stops new rounds for it; open rounds still settle and recycle.
 import { readFileSync } from "node:fs";
 import { homedir } from "node:os";
@@ -32,15 +32,25 @@ if (command === "status") {
   console.log(`admin     ${config.admin.toBase58()}`);
   console.log(`treasury  ${client.treasury.toBase58()}  ${lamports / LAMPORTS_PER_SOL} SOL  ${Number(usdc) / 1e6} USDC`);
   console.log(`seed      ${Number(config.seedUsdc.toString()) / 1e6} USDC per round, ${config.roundSecs.toString()} s rounds`);
-  for (const a of assets) console.log(`asset     ${decodeSymbol(a.account.symbol).padEnd(5)} ${a.account.active ? "active" : "paused"}`);
+  const short = await client.fetchShortFeeds();
+  for (const a of assets) {
+    const quarter = short.includes(Buffer.from(a.account.feedId).toString("hex")) ? "  + 15-minute rounds" : "";
+    console.log(`asset     ${decodeSymbol(a.account.symbol).padEnd(5)} ${a.account.active ? "active" : "paused"}${quarter}`);
+  }
   const count = (status: number) => rounds.filter((r) => r.account.status === status).length;
   console.log(`rounds    ${count(0)} open, ${count(1)} settled, ${count(2)} recycled`);
-} else if (command === "pause" || command === "resume") {
+} else if (["pause", "resume", "enable-short", "disable-short"].includes(command)) {
   const asset = assets.find((a) => decodeSymbol(a.account.symbol) === arg?.toUpperCase());
   if (!asset) throw new Error(`Unknown asset ${arg}; have ${assets.map((a) => decodeSymbol(a.account.symbol)).join(", ")}`);
-  const ix = await client.setAssetActiveIx(admin.publicKey, Uint8Array.from(asset.account.feedId), command === "resume");
+  const feed = Uint8Array.from(asset.account.feedId);
+  const ix =
+    command === "enable-short"
+      ? await client.enableShortRoundsIx(admin.publicKey, feed)
+      : command === "disable-short"
+        ? await client.disableShortRoundsIx(admin.publicKey, feed)
+        : await client.setAssetActiveIx(admin.publicKey, feed, command === "resume");
   console.log(`${command} ${arg!.toUpperCase()}`, await sendAndConfirmTransaction(connection, new Transaction().add(ix), [admin]));
 } else {
-  console.error("usage: admin.ts <status | pause SYMBOL | resume SYMBOL> [rpcUrl]");
+  console.error("usage: admin.ts <status | pause SYMBOL | resume SYMBOL | enable-short SYMBOL | disable-short SYMBOL> [rpcUrl]");
   process.exit(1);
 }

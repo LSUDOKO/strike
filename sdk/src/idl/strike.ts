@@ -101,6 +101,162 @@ export type Strike = {
       ]
     },
     {
+      "name": "disableShortRounds",
+      "discriminator": [
+        204,
+        102,
+        20,
+        218,
+        161,
+        145,
+        30,
+        248
+      ],
+      "accounts": [
+        {
+          "name": "admin",
+          "writable": true,
+          "signer": true,
+          "relations": [
+            "config"
+          ]
+        },
+        {
+          "name": "config",
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  99,
+                  111,
+                  110,
+                  102,
+                  105,
+                  103
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "name": "shortSeries",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  115,
+                  104,
+                  111,
+                  114,
+                  116
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "shortSeries.feedId",
+                "account": "shortSeries"
+              }
+            ]
+          }
+        }
+      ],
+      "args": []
+    },
+    {
+      "name": "enableShortRounds",
+      "discriminator": [
+        224,
+        172,
+        87,
+        15,
+        234,
+        170,
+        74,
+        61
+      ],
+      "accounts": [
+        {
+          "name": "admin",
+          "writable": true,
+          "signer": true,
+          "relations": [
+            "config"
+          ]
+        },
+        {
+          "name": "config",
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  99,
+                  111,
+                  110,
+                  102,
+                  105,
+                  103
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "name": "asset",
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  97,
+                  115,
+                  115,
+                  101,
+                  116
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "asset.feedId",
+                "account": "asset"
+              }
+            ]
+          }
+        },
+        {
+          "name": "shortSeries",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  115,
+                  104,
+                  111,
+                  114,
+                  116
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "asset.feedId",
+                "account": "asset"
+              }
+            ]
+          }
+        },
+        {
+          "name": "systemProgram",
+          "address": "11111111111111111111111111111111"
+        }
+      ],
+      "args": []
+    },
+    {
       "name": "initializeConfig",
       "discriminator": [
         208,
@@ -340,36 +496,39 @@ export type Strike = {
         },
         {
           "name": "round",
-          "writable": true,
-          "pda": {
-            "seeds": [
-              {
-                "kind": "const",
-                "value": [
-                  114,
-                  111,
-                  117,
-                  110,
-                  100
-                ]
-              },
-              {
-                "kind": "account",
-                "path": "asset.feedId",
-                "account": "asset"
-              },
-              {
-                "kind": "arg",
-                "path": "t0"
-              }
-            ]
-          }
+          "writable": true
         },
         {
           "name": "priceUpdate",
           "docs": [
             "Owner is checked by Anchor: only the Pyth receiver can write these."
           ]
+        },
+        {
+          "name": "shortSeries",
+          "docs": [
+            "Present only when the admin has enabled 15-minute rounds for this asset."
+          ],
+          "optional": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  115,
+                  104,
+                  111,
+                  114,
+                  116
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "asset.feedId",
+                "account": "asset"
+              }
+            ]
+          }
         },
         {
           "name": "spotUpdate",
@@ -552,6 +711,10 @@ export type Strike = {
         {
           "name": "salt",
           "type": "u64"
+        },
+        {
+          "name": "roundSecs",
+          "type": "i64"
         }
       ]
     },
@@ -588,31 +751,7 @@ export type Strike = {
         },
         {
           "name": "round",
-          "writable": true,
-          "pda": {
-            "seeds": [
-              {
-                "kind": "const",
-                "value": [
-                  114,
-                  111,
-                  117,
-                  110,
-                  100
-                ]
-              },
-              {
-                "kind": "account",
-                "path": "round.feedId",
-                "account": "round"
-              },
-              {
-                "kind": "account",
-                "path": "round.t0",
-                "account": "round"
-              }
-            ]
-          }
+          "writable": true
         },
         {
           "name": "treasury",
@@ -1047,31 +1186,7 @@ export type Strike = {
         },
         {
           "name": "round",
-          "writable": true,
-          "pda": {
-            "seeds": [
-              {
-                "kind": "const",
-                "value": [
-                  114,
-                  111,
-                  117,
-                  110,
-                  100
-                ]
-              },
-              {
-                "kind": "account",
-                "path": "round.feedId",
-                "account": "round"
-              },
-              {
-                "kind": "account",
-                "path": "round.t0",
-                "account": "round"
-              }
-            ]
-          }
+          "writable": true
         },
         {
           "name": "priceUpdate"
@@ -1367,6 +1482,19 @@ export type Strike = {
         116,
         174
       ]
+    },
+    {
+      "name": "shortSeries",
+      "discriminator": [
+        137,
+        207,
+        216,
+        127,
+        154,
+        20,
+        187,
+        57
+      ]
     }
   ],
   "events": [
@@ -1505,6 +1633,11 @@ export type Strike = {
       "code": 6018,
       "name": "spotTooOld",
       "msg": "Spot price is too old to set the opening price"
+    },
+    {
+      "code": 6019,
+      "name": "roundLengthNotAllowed",
+      "msg": "This round length is not enabled for the asset"
     }
   ],
   "types": [
@@ -1900,6 +2033,31 @@ export type Strike = {
       }
     },
     {
+      "name": "shortSeries",
+      "docs": [
+        "Marks an asset as open for 15-minute rounds, at `[\"short\", feed_id]`. Exists or not; the admin",
+        "creates and closes it, so strangers cannot make the treasury pay for four rounds an hour."
+      ],
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "feedId",
+            "type": {
+              "array": [
+                "u8",
+                32
+              ]
+            }
+          },
+          {
+            "name": "bump",
+            "type": "u8"
+          }
+        ]
+      }
+    },
+    {
       "name": "verificationLevel",
       "docs": [
         "Pyth price updates are bridged to all blockchains via Wormhole.",
@@ -1957,6 +2115,19 @@ export type Strike = {
       "name": "roundSeed",
       "type": "bytes",
       "value": "[114, 111, 117, 110, 100]"
+    },
+    {
+      "name": "shortRoundSecs",
+      "docs": [
+        "Length of the short rounds an admin can enable per asset."
+      ],
+      "type": "i64",
+      "value": "900"
+    },
+    {
+      "name": "shortSeed",
+      "type": "bytes",
+      "value": "[115, 104, 111, 114, 116]"
     },
     {
       "name": "treasurySeed",
