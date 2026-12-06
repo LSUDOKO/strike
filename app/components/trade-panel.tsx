@@ -76,18 +76,22 @@ export function TradePanel({ round, collateralMint, tradable, side, setSide, amo
     if (raw === 0n) return setStatus({ kind: "error", text: "Enter an amount above zero." });
     setStatus({ kind: "busy", text: "Confirm in your wallet" });
     try {
+      const direction = side === "up" ? "UsdcToYes" : "UsdcToNo";
+      // The floor comes from a simulated quote, never from the estimate: the estimate ignores price
+      // impact, so a floor based on it rejects fast clicks on a thin pool.
+      const exact = quote?.key === quoteKey ? quote.tokens : await quoteSwap(connection, publicKey, keys, direction, raw);
       // Accept up to 2% less than quoted before the program rejects the trade.
-      const minOut = BigInt(Math.floor(tokens * 0.98 * 1e6));
+      const minOut = (exact * 98n) / 100n;
       const { tx, blockhash, lastValidBlockHeight } = await buildTx(
         connection,
         publicKey,
-        swapIxs(publicKey, keys, side === "up" ? "UsdcToYes" : "UsdcToNo", raw, minOut > 0n ? minOut : 1n),
+        swapIxs(publicKey, keys, direction, raw, minOut > 0n ? minOut : 1n),
       );
       const sig = await sendTransaction(tx, connection);
       setStatus({ kind: "busy", text: "Waiting for confirmation" });
       const res = await connection.confirmTransaction({ signature: sig, blockhash, lastValidBlockHeight }, "confirmed");
       if (res.value.err) throw new Error(JSON.stringify(res.value.err));
-      setStatus({ kind: "done", text: `Bought ${formatUsdc(tokens)} ${side === "up" ? "Up" : "Down"}`, sig });
+      setStatus({ kind: "done", text: `Bought ${formatUsdc(Number(exact) / 1e6)} ${side === "up" ? "Up" : "Down"}`, sig });
     } catch (err) {
       setStatus({ kind: "error", text: explainError(err) });
     }
