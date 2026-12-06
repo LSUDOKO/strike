@@ -40,8 +40,10 @@ Ties (settle price == strike, after normalising exponents) resolve DOWN.
 | `Asset` | `["asset", feed_id]` | `feed_id: [u8; 32]`, `symbol: [u8; 8]`, `active: bool`, `bump` |
 | `Round` | `["round", feed_id, t0.to_le_bytes()]` | `feed_id`, `t0`, `end_ts`, `pm_market`, `market_id`, `strike_price: i64`, `strike_expo: i32`, `strike_publish_time`, `settle_price: i64`, `settle_expo: i32`, `settle_publish_time`, `outcome: u8` (0 open, 1 up, 2 down), `status: u8` (0 open, 1 settled, 2 recycled), `bump` |
 
-pm-AMM `market_id` = first 8 bytes (little-endian u64) of `sha256("strike" || feed_id || t0_le)`, so every
-round maps to one pm-AMM market and the id cannot collide with ids that other apps choose sequentially.
+pm-AMM `market_id` = first 8 bytes (little-endian u64) of `sha256("strike" || feed_id || t0_le || salt_le)`.
+The opener picks the salt. pm-AMM derives a market's address from its id alone, so an id that could be
+predicted could be taken before the round opens; with a salt it cannot, and a taken id is answered with
+another salt. The round stores the id, and clients read it from there.
 
 ## Off-chain
 

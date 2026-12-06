@@ -70,6 +70,8 @@ P = Φ((y − x) / (L₀·√(T − t))) straight from the pool's reserves.
   `5XPdQGRroRqUycg4rCsLV5ir7owe87jLn7vDGXjkpFqH`. Whoever holds it could ship different rules; on mainnet
   it should move to a multisig or be made immutable with `--final`.
 - The treasury is the only liquidity provider when a round opens, so it carries the LP risk.
+- A self-review against Trail of Bits' Solana checklist is in [docs/security.md](docs/security.md). It
+  found and fixed one liveness issue: round market ids could be taken in advance.
 
 ## Economics (devnet, measured)
 
@@ -92,6 +94,7 @@ P = Φ((y − x) / (L₀·√(T − t))) straight from the pool's reserves.
 | `docs/operations.md` | Running the keeper and app, costs, monitoring, admin tasks |
 | `docs/demo-script.md` | Three-minute demo walkthrough |
 | `docs/design.md` | Design spec |
+| `docs/security.md` | Security review: checklist coverage, what a stranger can do, findings |
 
 ## Run it
 
@@ -99,7 +102,7 @@ Requirements: Rust 1.97 (pinned), Solana CLI 4, Anchor 1.2, Node 22, pnpm 11, a 
 
 ```sh
 pnpm install
-anchor build && cargo test -p strike   # program and its 41 tests
+anchor build && cargo test -p strike   # program and its 43 tests
 pnpm -r test                           # sdk and keeper tests
 
 # keeper on devnet; KEEPER_KEYPAIR defaults to ~/.config/solana/id.json

@@ -59,7 +59,8 @@ scripts/deploy-devnet.sh
 ```
 
 It runs `anchor build`, upgrades the program and prints `solana program show`. If the build grew, extend
-the program account first (`solana program extend <program id> <bytes> -u d`). After any change to the
+the program account first (`solana program extend <program id> 10240 -u d`; the loader refuses less than
+10,240 bytes, and the upgrade fails with "invalid program argument" until the account is big enough). After any change to the
 program's interface run `pnpm -F @strike/sdk sync-idl` and commit the IDL.
 
 The program keypair is not in the repository. Keep the upgrade authority offline or in a multisig on

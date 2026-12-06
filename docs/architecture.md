@@ -26,11 +26,13 @@ Source: [`diagrams/architecture.html`](diagrams/architecture.html).
 ## Accounts
 
 See [design.md](design.md#on-chain-accounts-strike-program) for `Config`, `Asset`, `Round` and their seeds. Each round maps to one pm-AMM market through
-`market_id = u64_le(sha256("strike" || feed_id || t0_le)[0..8])`, so ids never collide with markets other apps create.
+`market_id = u64_le(sha256("strike" || feed_id || t0_le || salt_le)[0..8])`. The opener's salt keeps the id from being
+taken in advance (see [security.md](security.md)); the round stores the id and clients read it from there.
 
 ## Failure handling
 
 - RPC errors that pass on retry (expired blockhash, 429, timeouts) are retried by the keeper up to three times; program errors are not.
 - A round the keeper misses by more than 120 s cannot be opened (`OpenWindowClosed`); the hour is skipped rather than seeded at a stale price.
+- The keeper sends the hour's opens first and together, each with a fresh salt, because only opens have a deadline.
 - The keeper stops opening rounds when the treasury cannot pay rent and seed for another one.
 - If the keeper stops, any wallet can settle and recycle open rounds; the instructions are permissionless.
