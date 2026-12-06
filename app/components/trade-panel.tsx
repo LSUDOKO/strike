@@ -2,10 +2,9 @@
 import { useEffect, useMemo, useState } from "react";
 import { useConnection, useWallet } from "@solana/wallet-adapter-react";
 import { useWalletModal } from "@solana/wallet-adapter-react-ui";
-import { PublicKey } from "@solana/web3.js";
 import { ata, swapIxs } from "@strike/sdk/browser";
 import { explorer, formatPrice, formatUsdc, hourUtc } from "@/lib/format";
-import { buildTx, explainError, tokenAmount } from "@/lib/tx";
+import { buildTx, explainError, marketKeys, quoteSwap } from "@/lib/tx";
 import type { RoundView } from "@/lib/types";
 
 export type Side = "up" | "down";
@@ -30,16 +29,7 @@ export function TradePanel({ round, collateralMint, tradable, side, setSide, amo
   const [walletUsdc, setWalletUsdc] = useState<{ owner: string; amount: number } | null>(null);
   const balance = publicKey && walletUsdc?.owner === publicKey.toBase58() ? walletUsdc.amount : null;
 
-  const keys = useMemo(
-    () => ({
-      market: new PublicKey(round.market),
-      yesMint: new PublicKey(round.yesMint),
-      noMint: new PublicKey(round.noMint),
-      vault: new PublicKey(round.vault),
-      collateralMint: new PublicKey(collateralMint),
-    }),
-    [round, collateralMint],
-  );
+  const keys = useMemo(() => marketKeys(round, collateralMint), [round, collateralMint]);
   const usdc = Number(amount);
   const raw = Number.isFinite(usdc) && usdc > 0 ? BigInt(Math.round(usdc * 1e6)) : 0n;
   const p = round.pUp === null ? 0.5 : side === "up" ? round.pUp : 1 - round.pUp;
@@ -68,20 +58,12 @@ export function TradePanel({ round, collateralMint, tradable, side, setSide, amo
   useEffect(() => {
     if (!publicKey || raw === 0n || !tradable) return;
     let live = true;
-    const t = setTimeout(async () => {
-      try {
-        const outMint = side === "up" ? keys.yesMint : keys.noMint;
-        const out = ata(publicKey, outMint);
-        const { tx } = await buildTx(connection, publicKey, swapIxs(publicKey, keys, side === "up" ? "UsdcToYes" : "UsdcToNo", raw, 1n));
-        const [before, sim] = await Promise.all([
-          connection.getAccountInfo(out),
-          connection.simulateTransaction(tx, { sigVerify: false, replaceRecentBlockhash: true, accounts: { encoding: "base64", addresses: [out.toBase58()] } }),
-        ]);
-        const after = sim.value.accounts?.[0]?.data?.[0];
-        if (live && !sim.value.err && after) setQuote({ key: quoteKey, tokens: tokenAmount(Buffer.from(after, "base64")) - tokenAmount(before?.data) });
-      } catch {
-        /* keep the estimate */
-      }
+    const t = setTimeout(() => {
+      quoteSwap(connection, publicKey, keys, side === "up" ? "UsdcToYes" : "UsdcToNo", raw)
+        .then((tokens) => live && tokens > 0n && setQuote({ key: quoteKey, tokens }))
+        .catch(() => {
+          /* keep the estimate */
+        });
     }, 350);
     return () => {
       live = false;

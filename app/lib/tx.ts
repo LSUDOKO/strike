@@ -1,5 +1,7 @@
 "use client";
 import { Connection, PublicKey, TransactionInstruction, TransactionMessage, VersionedTransaction } from "@solana/web3.js";
+import { ata, swapIxs, type Direction, type MarketKeys } from "@strike/sdk/browser";
+import type { RoundView } from "./types";
 
 export async function buildTx(connection: Connection, payer: PublicKey, ixs: TransactionInstruction[]) {
   const { blockhash, lastValidBlockHeight } = await connection.getLatestBlockhash("confirmed");
@@ -11,6 +13,31 @@ export async function buildTx(connection: Connection, payer: PublicKey, ixs: Tra
 export function tokenAmount(data: Uint8Array | null | undefined): bigint {
   if (!data || data.length < 72) return 0n;
   return new DataView(data.buffer, data.byteOffset, data.byteLength).getBigUint64(64, true);
+}
+
+export function marketKeys(round: RoundView, collateralMint: string): MarketKeys {
+  return {
+    market: new PublicKey(round.market),
+    yesMint: new PublicKey(round.yesMint),
+    noMint: new PublicKey(round.noMint),
+    vault: new PublicKey(round.vault),
+    collateralMint: new PublicKey(collateralMint),
+  };
+}
+
+const OUT_MINT: Record<Direction, keyof MarketKeys> = { UsdcToYes: "yesMint", UsdcToNo: "noMint", YesToUsdc: "collateralMint", NoToUsdc: "collateralMint" };
+
+/** Exact quote: simulates the swap and returns what it would add to the user's output token account. */
+export async function quoteSwap(connection: Connection, user: PublicKey, keys: MarketKeys, direction: Direction, amountIn: bigint): Promise<bigint> {
+  const out = ata(user, keys[OUT_MINT[direction]]);
+  const { tx } = await buildTx(connection, user, swapIxs(user, keys, direction, amountIn, 1n));
+  const [before, sim] = await Promise.all([
+    connection.getAccountInfo(out),
+    connection.simulateTransaction(tx, { sigVerify: false, replaceRecentBlockhash: true, accounts: { encoding: "base64", addresses: [out.toBase58()] } }),
+  ]);
+  if (sim.value.err) throw new Error(JSON.stringify(sim.value.err));
+  const after = sim.value.accounts?.[0]?.data?.[0];
+  return after ? tokenAmount(Buffer.from(after, "base64")) - tokenAmount(before?.data) : 0n;
 }
 
 /** Turns program errors into something a trader can act on. */
