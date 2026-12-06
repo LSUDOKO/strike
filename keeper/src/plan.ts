@@ -5,6 +5,8 @@ export interface PlanAsset {
   active: boolean;
   /** The admin enabled 15-minute rounds for it. */
   short?: boolean;
+  /** The admin enabled hourly volatility rounds for it. */
+  vol?: boolean;
 }
 
 export interface PlanRound {
@@ -12,6 +14,7 @@ export interface PlanRound {
   t0: number;
   endTs: number;
   status: "open" | "settled" | "recycled";
+  vol?: boolean;
 }
 
 export interface PlanInput {
@@ -27,11 +30,8 @@ export interface PlanInput {
   roundCost: { lamports: number; usdc: bigint };
 }
 
-/** `secs` is the round's length; it picks the round account. */
-export type Action =
-  | { kind: "open"; feedId: string; t0: number; secs: number }
-  | { kind: "settle"; feedId: string; t0: number; secs: number }
-  | { kind: "recycle"; feedId: string; t0: number; secs: number };
+/** `secs` (the round's length) and `vol` (a volatility round) pick the round account. */
+export type Action = { kind: "open" | "settle" | "recycle"; feedId: string; t0: number; secs: number; vol?: boolean };
 
 /** Short rounds only open while the treasury could still pay this many hours of the regular ones. */
 export const SHORT_RESERVE_HOURS = 6;
@@ -49,34 +49,36 @@ export function planActions(input: PlanInput): Action[] {
   const { assets, rounds, now, roundSecs, shortSecs = 900, roundCost } = input;
   const actions: Action[] = [];
   let { lamports, usdc } = input.treasury;
-  const exists = (feedId: string, t0: number, secs: number) =>
-    rounds.some((r) => r.feedId === feedId && r.t0 === t0 && r.endTs - r.t0 === secs);
+  const exists = (feedId: string, t0: number, secs: number, vol: boolean) =>
+    rounds.some((r) => r.feedId === feedId && r.t0 === t0 && r.endTs - r.t0 === secs && !!r.vol === vol);
 
-  // Regular rounds first, then short ones, which must leave the regular ones a reserve.
+  // Regular rounds first, then the optional ones, which must leave the regular ones a reserve.
   const active = assets.filter((a) => a.active);
   const reserve = roundCost.lamports * active.length * SHORT_RESERVE_HOURS;
-  const lengths: [number, PlanAsset[], number][] = [
-    [roundSecs, active, 0],
-    [shortSecs, active.filter((a) => a.short), reserve],
+  const lanes: [number, PlanAsset[], number, boolean][] = [
+    [roundSecs, active, 0, false],
+    [shortSecs, active.filter((a) => a.short), reserve, false],
+    [roundSecs, active.filter((a) => a.vol), reserve, true],
   ];
-  for (const [secs, list, keep] of lengths) {
+  for (const [secs, list, keep, vol] of lanes) {
     const t0 = Math.floor(now / secs) * secs;
     if (now < t0 + HERMES_DELAY_SECS || now > t0 + OPEN_WINDOW_SECS) continue;
     for (const a of list) {
-      if (exists(a.feedId, t0, secs)) continue;
+      if (exists(a.feedId, t0, secs, vol)) continue;
       if (lamports < roundCost.lamports + keep || usdc < roundCost.usdc) break;
       lamports -= roundCost.lamports;
       usdc -= roundCost.usdc;
-      actions.push({ kind: "open", feedId: a.feedId, t0, secs });
+      actions.push({ kind: "open", feedId: a.feedId, t0, secs, ...(vol && { vol }) });
     }
   }
 
   for (const r of rounds) {
     if (r.status === "open" && now >= r.endTs + HERMES_DELAY_SECS)
-      actions.push({ kind: "settle", feedId: r.feedId, t0: r.t0, secs: r.endTs - r.t0 });
+      actions.push({ kind: "settle", feedId: r.feedId, t0: r.t0, secs: r.endTs - r.t0, ...(r.vol && { vol: true }) });
   }
   for (const r of rounds)
-    if (r.status === "settled") actions.push({ kind: "recycle", feedId: r.feedId, t0: r.t0, secs: r.endTs - r.t0 });
+    if (r.status === "settled")
+      actions.push({ kind: "recycle", feedId: r.feedId, t0: r.t0, secs: r.endTs - r.t0, ...(r.vol && { vol: true }) });
   return actions;
 }
 

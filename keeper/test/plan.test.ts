@@ -109,6 +109,18 @@ describe("planActions", () => {
     expect(planActions(input({ assets, treasury }))).toEqual([{ kind: "open", feedId: SOL, t0: T0, secs: H }]);
   });
 
+  it("opens an hourly volatility round beside the directional one, and settles it as one", () => {
+    const assets = [{ feedId: SOL, active: true, vol: true }];
+    expect(planActions(input({ assets }))).toEqual([
+      { kind: "open", feedId: SOL, t0: T0, secs: H },
+      { kind: "open", feedId: SOL, t0: T0, secs: H, vol: true },
+    ]);
+    const rounds = [round(SOL, T0, "open"), { ...round(SOL, T0, "open"), vol: true }];
+    expect(planActions(input({ assets, rounds }))).toEqual([]);
+    const ended = [{ ...round(SOL, T0 - H, "open"), vol: true }, ...rounds];
+    expect(planActions(input({ assets, rounds: ended }))).toEqual([{ kind: "settle", feedId: SOL, t0: T0 - H, secs: H, vol: true }]);
+  });
+
   it("orders opens first: they are the only action with a deadline", () => {
     const rounds = [round(SOL, T0 - H, "open"), round(SOL, T0 - 2 * H, "settled")];
     expect(planActions(input({ rounds })).map((a) => a.kind)).toEqual(["open", "settle", "recycle"]);
