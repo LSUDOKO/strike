@@ -45,6 +45,10 @@ pub mod strike {
         instructions::settle_round::handle_settle_round(ctx)
     }
 
+    pub fn recycle_round(ctx: Context<RecycleRound>) -> Result<()> {
+        instructions::recycle_round::handle_recycle_round(ctx)
+    }
+
     pub fn withdraw_treasury(ctx: Context<WithdrawTreasury>, amount: u64) -> Result<()> {
         instructions::withdraw_treasury::handle_withdraw_treasury(ctx, amount)
     }

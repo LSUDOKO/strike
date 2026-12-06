@@ -32,4 +32,8 @@ pub enum StrikeError {
     AlreadySettled,
     #[msg("pm-AMM market does not belong to this round")]
     WrongMarket,
+    #[msg("Round is not settled yet")]
+    NotSettled,
+    #[msg("Round is already recycled")]
+    AlreadyRecycled,
 }

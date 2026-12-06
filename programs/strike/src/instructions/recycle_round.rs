@@ -1,0 +1,121 @@
+use anchor_lang::prelude::*;
+use anchor_spl::token::{Mint, Token, TokenAccount};
+
+use crate::constants::*;
+use crate::error::StrikeError;
+use crate::pm_amm::{self, program::PmAmm};
+use crate::state::*;
+
+/// Permissionless: after settlement, returns the treasury's LP value to its USDC account.
+///
+/// pm-AMM releases all remaining reserves to LPs when a market resolves, so the treasury
+/// claims its residual YES+NO tokens and redeems them; the winning side pays 1 USDC each.
+/// `treasury_yes` and `treasury_no` are the treasury's ATAs for the round's mints: the caller
+/// creates them (idempotently) earlier in the same transaction, and pm-AMM closes them back to
+/// the treasury once they are empty.
+#[derive(Accounts)]
+pub struct RecycleRound<'info> {
+    #[account(seeds = [CONFIG_SEED], bump = config.bump, has_one = collateral_mint)]
+    pub config: Box<Account<'info, Config>>,
+
+    #[account(
+        mut,
+        seeds = [ROUND_SEED, round.feed_id.as_ref(), &round.t0.to_le_bytes()],
+        bump = round.bump,
+        has_one = pm_market @ StrikeError::WrongMarket,
+    )]
+    pub round: Box<Account<'info, Round>>,
+
+    #[account(mut, seeds = [TREASURY_SEED], bump = config.treasury_bump)]
+    pub treasury: SystemAccount<'info>,
+
+    #[account(mut, associated_token::mint = collateral_mint, associated_token::authority = treasury)]
+    pub treasury_usdc: Box<Account<'info, TokenAccount>>,
+
+    #[account(mut, associated_token::mint = yes_mint, associated_token::authority = treasury)]
+    pub treasury_yes: Box<Account<'info, TokenAccount>>,
+
+    #[account(mut, associated_token::mint = no_mint, associated_token::authority = treasury)]
+    pub treasury_no: Box<Account<'info, TokenAccount>>,
+
+    /// CHECK: bound to the round by has_one; pm-AMM checks the rest.
+    #[account(mut)]
+    pub pm_market: UncheckedAccount<'info>,
+    pub collateral_mint: Box<Account<'info, Mint>>,
+    #[account(mut)]
+    pub yes_mint: Box<Account<'info, Mint>>,
+    #[account(mut)]
+    pub no_mint: Box<Account<'info, Mint>>,
+    /// CHECK: checked by pm-AMM against the market.
+    #[account(mut)]
+    pub pm_vault: UncheckedAccount<'info>,
+    /// CHECK: checked by pm-AMM (seeds: "lp", market, treasury).
+    #[account(mut)]
+    pub lp_position: UncheckedAccount<'info>,
+
+    pub pm_amm_program: Program<'info, PmAmm>,
+    pub token_program: Program<'info, Token>,
+}
+
+#[event]
+pub struct RoundRecycled {
+    pub feed_id: [u8; 32],
+    pub t0: i64,
+    /// USDC the treasury got back from this round, raw 6-dp units.
+    pub returned_usdc: u64,
+}
+
+pub fn handle_recycle_round(ctx: Context<RecycleRound>) -> Result<()> {
+    match ctx.accounts.round.status {
+        STATUS_SETTLED => {}
+        STATUS_RECYCLED => return err!(StrikeError::AlreadyRecycled),
+        _ => return err!(StrikeError::NotSettled),
+    }
+
+    let a = &ctx.accounts;
+    let before = a.treasury_usdc.amount;
+    let treasury_seeds: &[&[u8]] = &[TREASURY_SEED, &[a.config.treasury_bump]];
+    let signer = &[treasury_seeds];
+
+    pm_amm::cpi::claim_lp_residuals(CpiContext::new_with_signer(
+        a.pm_amm_program.key(),
+        pm_amm::cpi::accounts::ClaimLpResiduals {
+            signer: a.treasury.to_account_info(),
+            market: a.pm_market.to_account_info(),
+            yes_mint: a.yes_mint.to_account_info(),
+            no_mint: a.no_mint.to_account_info(),
+            lp_position: a.lp_position.to_account_info(),
+            user_yes: a.treasury_yes.to_account_info(),
+            user_no: a.treasury_no.to_account_info(),
+            token_program: a.token_program.to_account_info(),
+        },
+        signer,
+    ))?;
+
+    pm_amm::cpi::claim_winnings(
+        CpiContext::new_with_signer(
+            a.pm_amm_program.key(),
+            pm_amm::cpi::accounts::ClaimWinnings {
+                signer: a.treasury.to_account_info(),
+                market: a.pm_market.to_account_info(),
+                collateral_mint: a.collateral_mint.to_account_info(),
+                yes_mint: a.yes_mint.to_account_info(),
+                no_mint: a.no_mint.to_account_info(),
+                vault: a.pm_vault.to_account_info(),
+                user_yes: a.treasury_yes.to_account_info(),
+                user_no: a.treasury_no.to_account_info(),
+                user_collateral: a.treasury_usdc.to_account_info(),
+                token_program: a.token_program.to_account_info(),
+            },
+            signer,
+        ),
+        0,
+    )?;
+
+    ctx.accounts.treasury_usdc.reload()?;
+    let returned_usdc = ctx.accounts.treasury_usdc.amount.saturating_sub(before);
+    let round = &mut ctx.accounts.round;
+    round.status = STATUS_RECYCLED;
+    emit!(RoundRecycled { feed_id: round.feed_id, t0: round.t0, returned_usdc });
+    Ok(())
+}
