@@ -1,0 +1,88 @@
+import { describe, expect, it } from "vitest";
+import { planActions, type PlanInput } from "../src/plan.js";
+
+const H = 3600;
+const T0 = 1_796_576_400; // an hour boundary
+const SOL = "sol";
+const BTC = "btc";
+
+function input(over: Partial<PlanInput> = {}): PlanInput {
+  return {
+    assets: [{ feedId: SOL, active: true }],
+    rounds: [],
+    now: T0 + 10,
+    roundSecs: H,
+    treasury: { lamports: 10_000_000_000, usdc: 10_000_000_000n },
+    roundCost: { lamports: 40_000_000, usdc: 50_000_000n },
+    ...over,
+  };
+}
+
+const round = (feedId: string, t0: number, status: "open" | "settled" | "recycled") => ({
+  feedId,
+  t0,
+  endTs: t0 + H,
+  status,
+});
+
+describe("planActions", () => {
+  it("opens the current round when it is missing", () => {
+    expect(planActions(input())).toEqual([{ kind: "open", feedId: SOL, t0: T0 }]);
+  });
+
+  it("does not open a round that exists", () => {
+    expect(planActions(input({ rounds: [round(SOL, T0, "open")] }))).toEqual([]);
+  });
+
+  it("does not open with too little of the hour left", () => {
+    expect(planActions(input({ now: T0 + H - 300 }))).toEqual([]);
+    expect(planActions(input({ now: T0 + H - 400 }))).toEqual([{ kind: "open", feedId: SOL, t0: T0 }]);
+  });
+
+  it("settles ended open rounds once Hermes has the closing update", () => {
+    const prev = round(SOL, T0 - H, "open");
+    expect(planActions(input({ now: T0 + 2, rounds: [prev] }))).toContainEqual({ kind: "open", feedId: SOL, t0: T0 });
+    expect(planActions(input({ now: T0 + 2, rounds: [prev] }))).not.toContainEqual(expect.objectContaining({ kind: "settle" }));
+    expect(planActions(input({ now: T0 + 10, rounds: [prev] }))).toContainEqual({ kind: "settle", feedId: SOL, t0: T0 - H });
+  });
+
+  it("recycles settled rounds", () => {
+    const rounds = [round(SOL, T0 - H, "settled"), round(SOL, T0, "open")];
+    expect(planActions(input({ rounds }))).toEqual([{ kind: "recycle", feedId: SOL, t0: T0 - H }]);
+  });
+
+  it("after 5 hours offline: one open per asset and every ended round settled", () => {
+    const assets = [{ feedId: SOL, active: true }, { feedId: BTC, active: true }];
+    const rounds = [round(SOL, T0 - 5 * H, "open"), round(BTC, T0 - 5 * H, "open"), round(SOL, T0 - 6 * H, "settled")];
+    const actions = planActions(input({ assets, rounds, now: T0 + 60 }));
+    expect(actions.filter((a) => a.kind === "open")).toEqual([
+      { kind: "open", feedId: SOL, t0: T0 },
+      { kind: "open", feedId: BTC, t0: T0 },
+    ]);
+    expect(actions.filter((a) => a.kind === "settle")).toHaveLength(2);
+    expect(actions.filter((a) => a.kind === "recycle")).toEqual([{ kind: "recycle", feedId: SOL, t0: T0 - 6 * H }]);
+  });
+
+  it("never opens a paused asset", () => {
+    expect(planActions(input({ assets: [{ feedId: SOL, active: false }] }))).toEqual([]);
+  });
+
+  it("stops opening when the treasury cannot pay for another round", () => {
+    const assets = [{ feedId: SOL, active: true }, { feedId: BTC, active: true }];
+    const treasury = { lamports: 50_000_000, usdc: 10_000_000_000n };
+    expect(planActions(input({ assets, treasury }))).toEqual([{ kind: "open", feedId: SOL, t0: T0 }]);
+    expect(planActions(input({ assets, treasury: { lamports: 10_000_000_000, usdc: 60_000_000n } }))).toHaveLength(1);
+    expect(planActions(input({ treasury: { lamports: 1, usdc: 10_000_000_000n } }))).toEqual([]);
+  });
+
+  it("settles and recycles even when the treasury is empty", () => {
+    const rounds = [round(SOL, T0 - H, "open"), round(SOL, T0 - 2 * H, "settled")];
+    const actions = planActions(input({ rounds, treasury: { lamports: 0, usdc: 0n } }));
+    expect(actions.map((a) => a.kind).sort()).toEqual(["recycle", "settle"]);
+  });
+
+  it("orders recycles first so freed funds can open new rounds", () => {
+    const rounds = [round(SOL, T0 - H, "open"), round(SOL, T0 - 2 * H, "settled")];
+    expect(planActions(input({ rounds })).map((a) => a.kind)).toEqual(["recycle", "settle", "open"]);
+  });
+});
