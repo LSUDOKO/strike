@@ -1,0 +1,33 @@
+import { PublicKey } from "@solana/web3.js";
+import { describe, expect, it } from "vitest";
+import { hexToBytes } from "../src/bytes.js";
+import { FEEDS, PM_AMM_PROGRAM_ID } from "../src/constants.js";
+import { marketIdFor } from "../src/marketId.js";
+import { pmAccounts, roundPda, treasuryPda } from "../src/pdas.js";
+
+const enc = (s: string) => new TextEncoder().encode(s);
+
+describe("pdas", () => {
+  const sol = hexToBytes(FEEDS.SOL);
+  const t0 = 1_796_576_400;
+
+  it("derives the pm-AMM market from the round's market id", () => {
+    const id = new Uint8Array(8);
+    new DataView(id.buffer).setBigUint64(0, marketIdFor(sol, t0), true);
+    const expected = PublicKey.findProgramAddressSync([enc("market"), id], PM_AMM_PROGRAM_ID)[0];
+    expect(pmAccounts(sol, t0).market.equals(expected)).toBe(true);
+  });
+
+  it("derives the LP position owned by the treasury", () => {
+    const pm = pmAccounts(sol, t0);
+    const expected = PublicKey.findProgramAddressSync(
+      [enc("lp"), pm.market.toBytes(), treasuryPda().toBytes()],
+      PM_AMM_PROGRAM_ID,
+    )[0];
+    expect(pm.lpPosition.equals(expected)).toBe(true);
+  });
+
+  it("gives each hour its own round account", () => {
+    expect(roundPda(sol, t0).equals(roundPda(sol, t0 + 3600))).toBe(false);
+  });
+});

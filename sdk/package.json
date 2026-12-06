@@ -14,17 +14,20 @@
   "scripts": {
     "build": "tsc -p tsconfig.json",
     "test": "vitest run",
-    "lint": "tsc -p tsconfig.json --noEmit"
+    "lint": "tsc -p tsconfig.json --noEmit",
+    "sync-idl": "scripts/sync-idl.sh"
   },
   "dependencies": {
     "@anchor-lang/core": "^1.2.2",
     "@coral-xyz/anchor": "^0.29.0",
-    "@pm-amm/sdk": "0.2.0",
+    "@noble/hashes": "^1.8.0",
     "@pythnetwork/pyth-solana-receiver": "0.17.0",
     "@solana/spl-token": "^0.4.15",
-    "@solana/web3.js": "^1.99.0"
+    "@solana/web3.js": "^1.99.0",
+    "bn.js": "^5.2.5"
   },
   "devDependencies": {
+    "@types/bn.js": "^5.2.0",
     "@types/node": "^22.20.7",
     "tsx": "^4.23.15",
     "typescript": "^5.9.3",

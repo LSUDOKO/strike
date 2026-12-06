@@ -1,0 +1,53 @@
+import { PublicKey } from "@solana/web3.js";
+import { getAssociatedTokenAddressSync } from "@solana/spl-token";
+import { METAPLEX_PROGRAM_ID, PM_AMM_PROGRAM_ID, STRIKE_PROGRAM_ID } from "./constants.js";
+import { i64le } from "./bytes.js";
+import { marketIdFor } from "./marketId.js";
+
+const enc = (s: string) => new TextEncoder().encode(s);
+const find = (seeds: Uint8Array[], programId = STRIKE_PROGRAM_ID) =>
+  PublicKey.findProgramAddressSync(seeds, programId)[0];
+
+export const configPda = (programId = STRIKE_PROGRAM_ID) => find([enc("config")], programId);
+export const treasuryPda = (programId = STRIKE_PROGRAM_ID) => find([enc("treasury")], programId);
+export const assetPda = (feedId: Uint8Array, programId = STRIKE_PROGRAM_ID) =>
+  find([enc("asset"), feedId], programId);
+export const roundPda = (feedId: Uint8Array, t0: number, programId = STRIKE_PROGRAM_ID) =>
+  find([enc("round"), feedId, i64le(t0)], programId);
+
+export interface PmAccounts {
+  marketId: bigint;
+  market: PublicKey;
+  yesMint: PublicKey;
+  noMint: PublicKey;
+  vault: PublicKey;
+  yesMetadata: PublicKey;
+  noMetadata: PublicKey;
+  lpPosition: PublicKey;
+}
+
+const metadataPda = (mint: PublicKey) =>
+  find([enc("metadata"), METAPLEX_PROGRAM_ID.toBytes(), mint.toBytes()], METAPLEX_PROGRAM_ID);
+
+/** The pm-AMM accounts of the round for `feedId` starting at `t0` (seeds from the pm-AMM IDL). */
+export function pmAccounts(feedId: Uint8Array, t0: number, programId = STRIKE_PROGRAM_ID): PmAccounts {
+  const marketId = marketIdFor(feedId, t0);
+  const id = new Uint8Array(8);
+  new DataView(id.buffer).setBigUint64(0, marketId, true);
+  const market = find([enc("market"), id], PM_AMM_PROGRAM_ID);
+  const m = market.toBytes();
+  const yesMint = find([enc("yes_mint"), m], PM_AMM_PROGRAM_ID);
+  const noMint = find([enc("no_mint"), m], PM_AMM_PROGRAM_ID);
+  return {
+    marketId,
+    market,
+    yesMint,
+    noMint,
+    vault: find([enc("vault"), m], PM_AMM_PROGRAM_ID),
+    yesMetadata: metadataPda(yesMint),
+    noMetadata: metadataPda(noMint),
+    lpPosition: find([enc("lp"), m, treasuryPda(programId).toBytes()], PM_AMM_PROGRAM_ID),
+  };
+}
+
+export const ata = (owner: PublicKey, mint: PublicKey) => getAssociatedTokenAddressSync(mint, owner, true);
