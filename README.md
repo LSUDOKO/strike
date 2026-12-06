@@ -53,9 +53,9 @@ fails with `OpenWindowClosed` more than 120 s after `t0`; a missed hour is skipp
 
 Next to the pool's price the app shows a model price: for a price that moves as a driftless lognormal
 walk, P(Up) = Φ(ln(S/K) / (σ·√τ)), with S the Pyth price now, K the strike, τ the time left and σ the
-hourly volatility of the last eight hours of Pyth prices. Every pool opens at 50%, so the gap between
-the two tells a trader which side is cheap, and arbitrage of that gap is what moves the pool to the
-right price.
+hourly volatility of the last eight hours of Pyth prices. The gap between the two tells a trader which side is cheap, and arbitrage of that gap is what keeps
+the pool at the right price. The program uses the same idea, linearised, to set a round's opening
+price.
 
 ## Bet from a link (Solana Actions)
 
