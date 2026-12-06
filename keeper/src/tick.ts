@@ -5,7 +5,7 @@ import { Wallet } from "@coral-xyz/anchor";
 import { PythSolanaReceiver } from "@pythnetwork/pyth-solana-receiver";
 import { SHORT_ROUND_SECS, StrikeClient, USDC_MINT, roundKind, ata, bytesToHex, decodeSymbol, fetchUpdateAt, hexToBytes, randomSalt } from "@strike/sdk";
 import type { Env } from "./env.js";
-import { planActions, runActions, runwayHours, type Action, type PlanRound } from "./plan.js";
+import { planActions, runActions, runwayHours, type Action, type PlanParlay, type PlanRound } from "./plan.js";
 import { withRetry } from "./retry.js";
 
 /** Treasury SOL one round leaves behind as pm-AMM rent (measured 0.0324 SOL), plus margin. */
@@ -24,6 +24,8 @@ export interface Keeper {
   lastHeartbeat: number;
   /** Which assets run 15-minute and volatility rounds. Admin changes are rare; refreshed every few minutes. */
   markers: { at: number; short: string[]; vol: string[] };
+  /** Live parlays, read with the markers and on every tick of an hour's first minutes. */
+  parlays: PlanParlay[];
 }
 
 /** Public devnet RPC rate-limits getProgramAccounts; the markers need not be read every tick. */
@@ -40,6 +42,7 @@ export function createKeeper(env: Env, log = (e: Record<string, unknown>) => con
     log: (e) => log({ ts: new Date().toISOString(), ...e }),
     lastHeartbeat: 0,
     markers: { at: 0, short: [], vol: [] },
+    parlays: [],
   };
 }
 
@@ -48,9 +51,16 @@ export async function tick(k: Keeper): Promise<Action[]> {
   if (!config) throw new Error("Strike config not initialised on this cluster");
   const mint = USDC_MINT[k.env.cluster];
   const nowSecs = Math.floor(Date.now() / 1000);
-  if (nowSecs - k.markers.at >= MARKER_REFRESH_SECS) {
+  const refresh = nowSecs - k.markers.at >= MARKER_REFRESH_SECS;
+  if (refresh) {
     const [short, vol] = await Promise.all([k.client.fetchShortFeeds(), k.client.fetchVolFeeds()]);
     k.markers = { at: nowSecs, short, vol };
+  }
+  // Parlays must advance inside the next round's first 300 s, so read them often then.
+  if (refresh || nowSecs % 3600 < 400) {
+    k.parlays = (await k.client.fetchParlays())
+      .filter((p) => p.account.status === 0)
+      .map((p) => ({ address: p.publicKey.toBase58(), feedId: bytesToHex(p.account.feeds[p.account.leg]), t0: p.account.t0.toNumber() }));
   }
   const { short: shortFeeds, vol: volFeeds } = k.markers;
   const [assets, rounds, lamports, usdc] = await Promise.all([
@@ -90,12 +100,13 @@ export async function tick(k: Keeper): Promise<Action[]> {
     now,
     roundSecs: config.roundSecs.toNumber(),
     shortSecs: SHORT_ROUND_SECS,
+    parlays: k.parlays,
     treasury: { lamports, usdc },
     roundCost: { lamports: ROUND_LAMPORTS, usdc: BigInt(config.seedUsdc.toString()) },
   });
 
   const attempt = async (action: Action) => {
-    const base = { action: action.kind, symbol: symbols.get(action.feedId), t0: action.t0, secs: action.secs, ...(action.vol && { vol: true }) };
+    const base = { action: action.kind, symbol: symbols.get(action.feedId), t0: action.t0, secs: action.secs, ...(action.vol && { vol: true }), ...(action.parlay && { parlay: action.parlay }) };
     try {
       const signatures = await withRetry(() => run(k, action));
       k.log({ ...base, ok: true, signatures });
@@ -123,6 +134,17 @@ async function send(k: Keeper, action: Action, withSpot: boolean): Promise<strin
   const feedId = hexToBytes(action.feedId);
   const payer = k.env.keeper.publicKey;
   const mint = USDC_MINT[k.env.cluster];
+
+  if (action.kind === "advance") {
+    const parlay = new PublicKey(action.parlay!);
+    const account = await k.client.program.account.parlay.fetch(parlay);
+    const ixs = [
+      ComputeBudgetProgram.setComputeUnitLimit({ units: 900_000 }),
+      ComputeBudgetProgram.setComputeUnitPrice({ microLamports: PRIORITY_MICROLAMPORTS }),
+      ...(await k.client.advanceParlayIxs(payer, parlay, account, mint)),
+    ];
+    return [await sendIxs(k, ixs)];
+  }
 
   if (action.kind === "recycle") {
     const ixs = [

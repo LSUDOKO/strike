@@ -121,6 +121,16 @@ describe("planActions", () => {
     expect(planActions(input({ assets, rounds: ended }))).toEqual([{ kind: "settle", feedId: SOL, t0: T0 - H, secs: H, vol: true }]);
   });
 
+  it("advances a live parlay once its leg's round has settled, before recycling", () => {
+    const parlays = [{ address: "p1", feedId: SOL, t0: T0 - H }];
+    expect(planActions(input({ rounds: [round(SOL, T0 - H, "open"), round(SOL, T0, "open")], parlays, now: T0 + 2 }))).toEqual([]);
+    const rounds = [round(SOL, T0 - H, "settled"), round(SOL, T0, "open")];
+    expect(planActions(input({ rounds, parlays }))).toEqual([
+      { kind: "advance", feedId: SOL, t0: T0 - H, secs: H, parlay: "p1" },
+      { kind: "recycle", feedId: SOL, t0: T0 - H, secs: H },
+    ]);
+  });
+
   it("orders opens first: they are the only action with a deadline", () => {
     const rounds = [round(SOL, T0 - H, "open"), round(SOL, T0 - 2 * H, "settled")];
     expect(planActions(input({ rounds })).map((a) => a.kind)).toEqual(["open", "settle", "recycle"]);

@@ -17,9 +17,17 @@ export interface PlanRound {
   vol?: boolean;
 }
 
+/** A live parlay and the hourly round of the leg it holds. */
+export interface PlanParlay {
+  address: string;
+  feedId: string;
+  t0: number;
+}
+
 export interface PlanInput {
   assets: PlanAsset[];
   rounds: PlanRound[];
+  parlays?: PlanParlay[];
   now: number;
   roundSecs: number;
   /** Length of the optional short rounds. */
@@ -31,7 +39,15 @@ export interface PlanInput {
 }
 
 /** `secs` (the round's length) and `vol` (a volatility round) pick the round account. */
-export type Action = { kind: "open" | "settle" | "recycle"; feedId: string; t0: number; secs: number; vol?: boolean };
+export type Action = {
+  kind: "open" | "settle" | "advance" | "recycle";
+  feedId: string;
+  t0: number;
+  secs: number;
+  vol?: boolean;
+  /** For "advance": the parlay. */
+  parlay?: string;
+};
 
 /** Short rounds only open while the treasury could still pay this many hours of the regular ones. */
 export const SHORT_RESERVE_HOURS = 6;
@@ -75,6 +91,12 @@ export function planActions(input: PlanInput): Action[] {
   for (const r of rounds) {
     if (r.status === "open" && now >= r.endTs + HERMES_DELAY_SECS)
       actions.push({ kind: "settle", feedId: r.feedId, t0: r.t0, secs: r.endTs - r.t0, ...(r.vol && { vol: true }) });
+  }
+  // A parlay advances once the hourly round of its leg has settled, before recycling and while the
+  // next round is still inside the parlay's buy window.
+  for (const p of input.parlays ?? []) {
+    const r = rounds.find((x) => x.feedId === p.feedId && x.t0 === p.t0 && !x.vol && x.endTs - x.t0 === roundSecs);
+    if (r && r.status !== "open") actions.push({ kind: "advance", feedId: p.feedId, t0: p.t0, secs: roundSecs, parlay: p.address });
   }
   for (const r of rounds)
     if (r.status === "settled")
