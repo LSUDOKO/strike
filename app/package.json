@@ -6,7 +6,7 @@
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
-    "lint": "eslint && tsc --noEmit",
+    "lint": "eslint && tsc --noEmit --incremental false",
     "test": "echo \"no app unit tests\""
   },
   "dependencies": {
