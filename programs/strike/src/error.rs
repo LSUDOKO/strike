@@ -40,4 +40,6 @@ pub enum StrikeError {
     OpenWindowClosed,
     #[msg("Spot price is too old to set the opening price")]
     SpotTooOld,
+    #[msg("This round length is not enabled for the asset")]
+    RoundLengthNotAllowed,
 }

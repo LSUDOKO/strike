@@ -13,7 +13,7 @@ use crate::state::*;
 const MAX_SPOT_AGE_SECS: i64 = 30;
 
 #[derive(Accounts)]
-#[instruction(t0: i64)]
+#[instruction(t0: i64, salt: u64, round_secs: i64)]
 pub struct OpenRound<'info> {
     /// Anyone can open a round; they pay only for the Round account.
     #[account(mut)]
@@ -29,13 +29,17 @@ pub struct OpenRound<'info> {
         init,
         payer = payer,
         space = 8 + Round::INIT_SPACE,
-        seeds = [ROUND_SEED, asset.feed_id.as_ref(), &t0.to_le_bytes()],
+        seeds = [ROUND_SEED, asset.feed_id.as_ref(), &t0.to_le_bytes(), round_len_seed(round_secs, config.round_secs)],
         bump,
     )]
     pub round: Box<Account<'info, Round>>,
 
     /// Owner is checked by Anchor: only the Pyth receiver can write these.
     pub price_update: Box<Account<'info, PriceUpdateV2>>,
+
+    /// Present only when the admin has enabled 15-minute rounds for this asset.
+    #[account(seeds = [SHORT_SEED, asset.feed_id.as_ref()], bump = short_series.bump)]
+    pub short_series: Option<Account<'info, ShortSeries>>,
 
     /// Optional recent price of the same feed. With it the pool opens at the fair price instead of
     /// 50%, so the first trader cannot take the move since `t0` from the treasury.
@@ -90,16 +94,18 @@ pub struct RoundOpened {
     pub strike_publish_time: i64,
 }
 
-pub fn handle_open_round(ctx: Context<OpenRound>, t0: i64, salt: u64) -> Result<()> {
+pub fn handle_open_round(ctx: Context<OpenRound>, t0: i64, salt: u64, round_secs: i64) -> Result<()> {
     let config = &ctx.accounts.config;
     let asset = &ctx.accounts.asset;
     let now = Clock::get()?.unix_timestamp;
 
     require!(asset.active, StrikeError::AssetPaused);
-    require!(t0 % config.round_secs == 0, StrikeError::UnalignedT0);
+    let short = round_secs == SHORT_ROUND_SECS && ctx.accounts.short_series.is_some();
+    require!(round_secs == config.round_secs || short, StrikeError::RoundLengthNotAllowed);
+    require!(t0 % round_secs == 0, StrikeError::UnalignedT0);
     require!(now >= t0, StrikeError::RoundNotStarted);
     require!(now - t0 <= MAX_OPEN_DELAY_SECS, StrikeError::OpenWindowClosed);
-    let end_ts = t0 + config.round_secs;
+    let end_ts = t0 + round_secs;
     require!(end_ts - now > MIN_TRADING_SECS, StrikeError::RoundTooLate);
 
     let strike = first_price_at_or_after(&ctx.accounts.price_update, &asset.feed_id, t0)?;

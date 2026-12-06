@@ -26,6 +26,15 @@ pub struct Asset {
     pub bump: u8,
 }
 
+/// Marks an asset as open for 15-minute rounds, at `["short", feed_id]`. Exists or not; the admin
+/// creates and closes it, so strangers cannot make the treasury pay for four rounds an hour.
+#[account]
+#[derive(InitSpace)]
+pub struct ShortSeries {
+    pub feed_id: [u8; 32],
+    pub bump: u8,
+}
+
 pub const OUTCOME_OPEN: u8 = 0;
 pub const OUTCOME_UP: u8 = 1;
 pub const OUTCOME_DOWN: u8 = 2;

@@ -312,13 +312,14 @@ impl Harness {
         let pm = pm_accounts_salted(&feed_id, t0, salt);
         Instruction::new_with_bytes(
             strike::id(),
-            &strike::instruction::OpenRound { t0, salt }.data(),
+            &strike::instruction::OpenRound { t0, salt, round_secs: ROUND_SECS }.data(),
             strike::accounts::OpenRound {
                 payer: *payer,
                 config: self.config,
                 asset: asset_pda(&feed_id),
                 round: round_pda(&feed_id, t0),
                 price_update,
+                short_series: None,
                 spot_update: None,
                 treasury: self.treasury,
                 treasury_usdc: self.treasury_usdc,

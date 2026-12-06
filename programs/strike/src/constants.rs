@@ -22,3 +22,22 @@ pub const MIN_TRADING_SECS: i64 = 300;
 /// so a late open would hand the seed to whoever already knows which way the price moved.
 #[constant]
 pub const MAX_OPEN_DELAY_SECS: i64 = 120;
+
+#[constant]
+pub const SHORT_SEED: &[u8] = b"short";
+
+/// Length of the short rounds an admin can enable per asset.
+#[constant]
+pub const SHORT_ROUND_SECS: i64 = 900;
+
+const SHORT_SECS_LE: [u8; 8] = SHORT_ROUND_SECS.to_le_bytes();
+
+/// Last seed of a Round address. Rounds of the config's length keep the address they always had
+/// (an empty seed adds nothing); short rounds get their own, so both can run in the same hour.
+pub fn round_len_seed(round_secs: i64, default_secs: i64) -> &'static [u8] {
+    if round_secs == default_secs {
+        &[]
+    } else {
+        &SHORT_SECS_LE
+    }
+}

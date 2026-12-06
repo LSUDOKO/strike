@@ -159,8 +159,8 @@ fn open_with_spot(h: &mut Harness, spot: i64, spot_publish: i64, now: i64) -> li
     let spot = h.write_price_update(SOL_FEED, spot, -8, spot_publish, spot_publish - 1, true);
     let (keeper, _) = h.new_user(0);
     let mut ix = h.open_round_ix(&solana_signer::Signer::pubkey(&keeper), SOL_FEED, T0, strike);
-    // spot_update is the account after price_update; None is encoded as the program id.
-    let slot = ix.accounts.iter().position(|a| a.pubkey == strike).unwrap() + 1;
+    // spot_update follows price_update and short_series; None is encoded as the program id.
+    let slot = ix.accounts.iter().position(|a| a.pubkey == strike).unwrap() + 2;
     assert_eq!(ix.accounts[slot].pubkey, strike::id());
     ix.accounts[slot].pubkey = spot;
     h.send(&[compute_budget_ix(1_400_000), ix], &[&keeper])

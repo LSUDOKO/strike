@@ -4,6 +4,7 @@ pub mod open_round;
 pub mod recycle_round;
 pub mod set_asset_active;
 pub mod settle_round;
+pub mod short_rounds;
 pub mod update_config;
 pub mod withdraw_treasury;
 
@@ -13,5 +14,6 @@ pub use open_round::*;
 pub use recycle_round::*;
 pub use set_asset_active::*;
 pub use settle_round::*;
+pub use short_rounds::*;
 pub use update_config::*;
 pub use withdraw_treasury::*;
