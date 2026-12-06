@@ -3,7 +3,7 @@ import type { TransactionInstruction } from "@solana/web3.js";
 import { getAccount } from "@solana/spl-token";
 import { Wallet } from "@coral-xyz/anchor";
 import { PythSolanaReceiver } from "@pythnetwork/pyth-solana-receiver";
-import { StrikeClient, USDC_MINT, ata, bytesToHex, decodeSymbol, fetchUpdateAt, hexToBytes } from "@strike/sdk";
+import { StrikeClient, USDC_MINT, ata, bytesToHex, decodeSymbol, fetchUpdateAt, hexToBytes, randomSalt } from "@strike/sdk";
 import type { Env } from "./env.js";
 import { planActions, runwayHours, type Action, type PlanRound } from "./plan.js";
 import { withRetry } from "./retry.js";
@@ -77,7 +77,7 @@ export async function tick(k: Keeper): Promise<Action[]> {
     roundCost: { lamports: ROUND_LAMPORTS, usdc: BigInt(config.seedUsdc.toString()) },
   });
 
-  for (const action of actions) {
+  const attempt = async (action: Action) => {
     const base = { action: action.kind, symbol: symbols.get(action.feedId), t0: action.t0 };
     try {
       const signatures = await withRetry(() => run(k, action));
@@ -85,7 +85,10 @@ export async function tick(k: Keeper): Promise<Action[]> {
     } catch (err) {
       k.log({ ...base, ok: false, error: err instanceof Error ? err.message : String(err) });
     }
-  }
+  };
+  // Opens race the program's 120 s window, so they go together; the rest can wait their turn.
+  await Promise.all(actions.filter((a) => a.kind === "open").map(attempt));
+  for (const action of actions) if (action.kind !== "open") await attempt(action);
   return actions;
 }
 
@@ -113,7 +116,8 @@ async function run(k: Keeper, action: Action): Promise<string[]> {
     const account = getPriceUpdateAccount(`0x${action.feedId}`);
     const instruction =
       action.kind === "open"
-        ? await k.client.openRoundIx(payer, feedId, action.t0, account, mint)
+        ? // A fresh salt on every try: if someone took the pm-AMM market id, the retry uses another.
+          await k.client.openRoundIx(payer, feedId, action.t0, account, mint, randomSalt())
         : await k.client.settleRoundIx(feedId, action.t0, account);
     return [{ instruction, signers: [], computeUnits: action.kind === "open" ? 800_000 : 150_000 }];
   });
