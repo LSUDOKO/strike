@@ -1,5 +1,7 @@
 # Strike
 
+[![CI](https://github.com/LSUDOKO/strike/actions/workflows/ci.yml/badge.svg)](https://github.com/LSUDOKO/strike/actions/workflows/ci.yml)
+
 Hourly crypto Up/Down markets on Solana that settle themselves.
 
 Every hour Strike opens one market per asset (SOL, BTC and ETH on devnet today): *will the price at the
