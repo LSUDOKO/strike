@@ -1483,6 +1483,11 @@ export type Strike = {
       "code": 6016,
       "name": "alreadyRecycled",
       "msg": "Round is already recycled"
+    },
+    {
+      "code": 6017,
+      "name": "openWindowClosed",
+      "msg": "Too late to open this round"
     }
   ],
   "types": [
@@ -1921,6 +1926,15 @@ export type Strike = {
       "name": "configSeed",
       "type": "bytes",
       "value": "[99, 111, 110, 102, 105, 103]"
+    },
+    {
+      "name": "maxOpenDelaySecs",
+      "docs": [
+        "Latest a round may open after `t0`. The strike is the `t0` price but the pm-AMM is seeded at 50%,",
+        "so a late open would hand the seed to whoever already knows which way the price moved."
+      ],
+      "type": "i64",
+      "value": "120"
     },
     {
       "name": "roundSeed",

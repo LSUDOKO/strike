@@ -1477,6 +1477,11 @@
       "code": 6016,
       "name": "AlreadyRecycled",
       "msg": "Round is already recycled"
+    },
+    {
+      "code": 6017,
+      "name": "OpenWindowClosed",
+      "msg": "Too late to open this round"
     }
   ],
   "types": [
@@ -1915,6 +1920,15 @@
       "name": "CONFIG_SEED",
       "type": "bytes",
       "value": "[99, 111, 110, 102, 105, 103]"
+    },
+    {
+      "name": "MAX_OPEN_DELAY_SECS",
+      "docs": [
+        "Latest a round may open after `t0`. The strike is the `t0` price but the pm-AMM is seeded at 50%,",
+        "so a late open would hand the seed to whoever already knows which way the price moved."
+      ],
+      "type": "i64",
+      "value": "120"
     },
     {
       "name": "ROUND_SEED",
