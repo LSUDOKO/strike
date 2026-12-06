@@ -339,3 +339,31 @@ impl Harness {
         self.send(&[compute_budget_ix(1_400_000), ix], &[&keeper])
     }
 }
+
+impl Harness {
+    pub fn settle_round_ix(&self, feed_id: [u8; 32], t0: i64, price_update: Pubkey) -> Instruction {
+        Instruction::new_with_bytes(
+            strike::id(),
+            &strike::instruction::SettleRound {}.data(),
+            strike::accounts::SettleRound {
+                config: self.config,
+                round: round_pda(&feed_id, t0),
+                price_update,
+                treasury: self.treasury,
+                pm_market: pm_accounts(&feed_id, t0).market,
+                pm_amm_program: PM_AMM_ID,
+            }
+            .to_account_metas(None),
+        )
+    }
+
+    /// Settles the SOL round at `t0` at time `now` with the first update after end_ts at `price`/`expo`.
+    pub fn settle_round(&mut self, t0: i64, now: i64, price: i64, expo: i32) -> TransactionResult {
+        self.set_time(now);
+        let end_ts = t0 + ROUND_SECS;
+        let update = self.write_price_update(SOL_FEED, price, expo, end_ts, end_ts - 1, true);
+        let (keeper, _) = self.new_user(0);
+        let ix = self.settle_round_ix(SOL_FEED, t0, update);
+        self.send(&[compute_budget_ix(400_000), ix], &[&keeper])
+    }
+}
