@@ -12,3 +12,7 @@ test-ledger
 keys/
 .next
 dist
+
+# Vercel project link
+.vercel
+.env*.local
