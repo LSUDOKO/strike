@@ -69,6 +69,11 @@ https://strike-phi-sooty.vercel.app/api/actions/bet?symbol=SOL
 `GET` describes the round and offers Bet Up and Bet Down; `POST` simulates the swap and returns an
 unsigned transaction with the minimum output set 2% under the simulated amount.
 
+## For AI agents (MCP)
+
+`mcp/` is an MCP server with three tools: list the live rounds with pool and model odds, list results,
+and prepare an unsigned bet. It holds no key; the wallet's owner signs. See [mcp/README.md](mcp/README.md).
+
 ## Hedging a perp
 
 Phoenix perp traders can hedge an open SOL, BTC or ETH position for the hour. The trade page reads the
@@ -110,6 +115,7 @@ P = Φ((y − x) / (L₀·√(T − t))) straight from the pool's reserves.
 | `programs/strike` | Anchor program: config, assets, `open_round`, `settle_round`, `recycle_round`; LiteSVM tests against the real pm-AMM and Metaplex binaries |
 | `sdk` | TypeScript: PDAs, market ids, Anchor client, pm-AMM market decoding, swap and claim builders, Hermes helpers |
 | `keeper` | Opens, settles and recycles rounds every 15 s; posts Pyth updates from Hermes |
+| `mcp` | MCP server: AI agents list rounds, compare pool and model odds, and prepare unsigned bets |
 | `app` | Next.js app: trade the live hour, hedge a Phoenix perp, see positions and claim, browse settled rounds |
 | `deployments/devnet.json` | Program, config, treasury and asset addresses |
 | `docs/architecture.md` | Components, one round step by step, failure handling, with a diagram |
