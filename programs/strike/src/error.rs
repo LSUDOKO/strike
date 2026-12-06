@@ -44,4 +44,12 @@ pub enum StrikeError {
     RoundLengthNotAllowed,
     #[msg("Volatility rounds need the admin's marker and the regular length")]
     KindNotAllowed,
+    #[msg("A parlay has 2 or 3 legs, each Up or Down")]
+    ParlayLegs,
+    #[msg("Parlay stake must be between 0 and 10 USDC")]
+    ParlayStake,
+    #[msg("Parlay has ended")]
+    ParlayNotLive,
+    #[msg("Parlay is still live")]
+    ParlayNotFinished,
 }

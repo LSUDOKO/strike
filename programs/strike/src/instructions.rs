@@ -1,6 +1,7 @@
 pub mod add_asset;
 pub mod initialize_config;
 pub mod open_round;
+pub mod parlay;
 pub mod recycle_round;
 pub mod set_asset_active;
 pub mod settle_round;
@@ -11,6 +12,7 @@ pub mod withdraw_treasury;
 pub use add_asset::*;
 pub use initialize_config::*;
 pub use open_round::*;
+pub use parlay::*;
 pub use recycle_round::*;
 pub use set_asset_active::*;
 pub use settle_round::*;

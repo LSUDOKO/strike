@@ -57,6 +57,27 @@ pub mod strike {
         instructions::short_rounds::handle_disable_vol_rounds(ctx)
     }
 
+    #[allow(clippy::too_many_arguments)]
+    pub fn create_parlay(
+        ctx: Context<CreateParlay>,
+        nonce: u64,
+        feeds: Vec<[u8; 32]>,
+        sides: Vec<u8>,
+        t0: i64,
+        stake: u64,
+        min_out: u64,
+    ) -> Result<()> {
+        instructions::parlay::handle_create_parlay(ctx, nonce, feeds, sides, t0, stake, min_out)
+    }
+
+    pub fn advance_parlay(ctx: Context<AdvanceParlay>) -> Result<()> {
+        instructions::parlay::handle_advance_parlay(ctx)
+    }
+
+    pub fn withdraw_parlay(ctx: Context<WithdrawParlay>) -> Result<()> {
+        instructions::parlay::handle_withdraw_parlay(ctx)
+    }
+
     pub fn settle_round(ctx: Context<SettleRound>, kind: u8) -> Result<()> {
         instructions::settle_round::handle_settle_round(ctx, kind)
     }
