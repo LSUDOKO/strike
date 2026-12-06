@@ -5,13 +5,15 @@ import { Wallet } from "@coral-xyz/anchor";
 import { PythSolanaReceiver } from "@pythnetwork/pyth-solana-receiver";
 import { StrikeClient, USDC_MINT, ata, bytesToHex, decodeSymbol, fetchUpdateAt, hexToBytes } from "@strike/sdk";
 import type { Env } from "./env.js";
-import { planActions, type Action, type PlanRound } from "./plan.js";
+import { planActions, runwayHours, type Action, type PlanRound } from "./plan.js";
 import { withRetry } from "./retry.js";
 
 /** Treasury SOL one round leaves behind as pm-AMM rent (measured 0.0324 SOL), plus margin. */
 const ROUND_LAMPORTS = 36_000_000;
 const PRIORITY_MICROLAMPORTS = 10_000;
 const STATUS: PlanRound["status"][] = ["open", "settled", "recycled"];
+const HEARTBEAT_SECS = 300;
+const LOW_RUNWAY_HOURS = 6;
 
 export interface Keeper {
   env: Env;
@@ -19,6 +21,7 @@ export interface Keeper {
   client: StrikeClient;
   receiver: PythSolanaReceiver;
   log: (entry: Record<string, unknown>) => void;
+  lastHeartbeat: number;
 }
 
 export function createKeeper(env: Env, log = (e: Record<string, unknown>) => console.log(JSON.stringify(e))): Keeper {
@@ -30,6 +33,7 @@ export function createKeeper(env: Env, log = (e: Record<string, unknown>) => con
     client: new StrikeClient(connection, wallet),
     receiver: new PythSolanaReceiver({ connection, wallet }),
     log: (e) => log({ ts: new Date().toISOString(), ...e }),
+    lastHeartbeat: 0,
   };
 }
 
@@ -45,6 +49,20 @@ export async function tick(k: Keeper): Promise<Action[]> {
   ]);
   const symbols = new Map(assets.map((a) => [bytesToHex(a.account.feedId), decodeSymbol(a.account.symbol)]));
 
+  const now = Math.floor(Date.now() / 1000);
+  if (now - k.lastHeartbeat >= HEARTBEAT_SECS) {
+    k.lastHeartbeat = now;
+    const runway = runwayHours(lamports, ROUND_LAMPORTS, assets.filter((a) => a.account.active).length);
+    k.log({
+      event: "heartbeat",
+      treasurySol: lamports / 1e9,
+      treasuryUsdc: Number(usdc) / 1e6,
+      openRounds: rounds.filter((r) => r.account.status === 0).length,
+      runwayHours: runway,
+      ...(runway < LOW_RUNWAY_HOURS && { warning: "treasury_low" }),
+    });
+  }
+
   const actions = planActions({
     assets: assets.map((a) => ({ feedId: bytesToHex(a.account.feedId), active: a.account.active })),
     rounds: rounds.map((r) => ({
@@ -53,7 +71,7 @@ export async function tick(k: Keeper): Promise<Action[]> {
       endTs: r.account.endTs.toNumber(),
       status: STATUS[r.account.status],
     })),
-    now: Math.floor(Date.now() / 1000),
+    now,
     roundSecs: config.roundSecs.toNumber(),
     treasury: { lamports, usdc },
     roundCost: { lamports: ROUND_LAMPORTS, usdc: BigInt(config.seedUsdc.toString()) },
