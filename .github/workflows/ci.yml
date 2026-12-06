@@ -43,4 +43,5 @@ jobs:
       - run: pnpm -F @strike/keeper lint
       - run: pnpm -F @strike/keeper test
       - run: pnpm -F @strike/app lint
+      - run: pnpm -F @strike/app test
       - run: pnpm -F @strike/app build
