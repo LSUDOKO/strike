@@ -4,13 +4,16 @@ import { useBoard, useNow, usePrices } from "@/lib/hooks";
 import { countdown, formatPrice, hourUtc, timeUtc } from "@/lib/format";
 import { HourDial } from "./hour-dial";
 import { RoundList } from "./round-list";
-import { TradePanel } from "./trade-panel";
+import { HedgePanel } from "./hedge-panel";
+import { TradePanel, type Side } from "./trade-panel";
 
 export function TradeBoard() {
   const { data: board, error } = useBoard();
   const { data: prices } = usePrices();
   const now = useNow();
   const [symbol, setSymbol] = useState("SOL");
+  const [side, setSide] = useState<Side>("up");
+  const [amount, setAmount] = useState("10");
 
   if (!board || now === 0) return <p className="py-24 text-muted">{error ?? "Loading rounds from devnet…"}</p>;
 
@@ -62,7 +65,27 @@ export function TradeBoard() {
               {hourUtc(live.endTs)}, read on-chain by anyone who settles the round.
             </p>
           </div>
-          <TradePanel round={live} collateralMint={board.collateralMint} tradable={live.endTs - now > 5} />
+          <div className="grid gap-6">
+            <TradePanel
+              round={live}
+              collateralMint={board.collateralMint}
+              tradable={live.endTs - now > 5}
+              side={side}
+              setSide={setSide}
+              amount={amount}
+              setAmount={setAmount}
+            />
+            <HedgePanel
+              symbol={symbol}
+              round={live}
+              price={price}
+              onUse={(s, usdc) => {
+                setSide(s);
+                setAmount(String(usdc));
+                document.querySelector('[aria-label="Place a bet"]')?.scrollIntoView({ block: "nearest" });
+              }}
+            />
+          </div>
         </div>
       ) : (
         <div className="mt-12 max-w-xl">

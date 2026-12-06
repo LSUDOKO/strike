@@ -8,15 +8,23 @@ import { explorer, formatPrice, formatUsdc, hourUtc } from "@/lib/format";
 import { buildTx, explainError, tokenAmount } from "@/lib/tx";
 import type { RoundView } from "@/lib/types";
 
-type Side = "up" | "down";
+export type Side = "up" | "down";
 const FEE = 0.02;
 
-export function TradePanel({ round, collateralMint, tradable }: { round: RoundView; collateralMint: string; tradable: boolean }) {
+interface Props {
+  round: RoundView;
+  collateralMint: string;
+  tradable: boolean;
+  side: Side;
+  setSide: (side: Side) => void;
+  amount: string;
+  setAmount: (amount: string) => void;
+}
+
+export function TradePanel({ round, collateralMint, tradable, side, setSide, amount, setAmount }: Props) {
   const { connection } = useConnection();
   const { publicKey, sendTransaction } = useWallet();
   const { setVisible } = useWalletModal();
-  const [side, setSide] = useState<Side>("up");
-  const [amount, setAmount] = useState("10");
   const [quote, setQuote] = useState<{ tokens: bigint; key: string } | null>(null);
   const [status, setStatus] = useState<{ kind: "idle" | "busy" | "done" | "error"; text?: string; sig?: string }>({ kind: "idle" });
   const [walletUsdc, setWalletUsdc] = useState<{ owner: string; amount: number } | null>(null);
