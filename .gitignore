@@ -11,3 +11,4 @@ test-ledger
 *.keypair.json
 keys/
 .next
+dist
