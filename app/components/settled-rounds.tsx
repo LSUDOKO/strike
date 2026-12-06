@@ -20,7 +20,7 @@ export function SettledRounds() {
         <Stat label="Rounds settled" value={String(done.length)} />
         <Stat label="Up won" value={String(ups)} />
         <Stat label="Down won" value={String(done.length - ups)} />
-        <Stat label="Treasury" value={`${formatUsdc(board.treasury.usdc)} mUSDC`} href={explorer(board.treasury.address)} />
+        <Stat label="Treasury, mUSDC" value={formatUsdc(board.treasury.usdc)} href={explorer(board.treasury.address)} />
       </dl>
       <section className="mt-12">
         <RoundList rounds={done} showSymbol />

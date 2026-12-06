@@ -36,9 +36,11 @@ export function TradeBoard() {
               className={`rounded-2xl px-4 py-3 text-left transition-colors ${on ? "bg-ink text-paper" : "bg-card text-ink hover:bg-line/60"}`}
             >
               <span className="wide block text-xl font-black">{a.symbol}</span>
-              <span className={`block text-sm ${on ? "text-paper/70" : "text-muted"}`}>
+              <span className={`block text-sm ${on ? "text-paper/75" : "text-muted"}`}>
                 {prices?.[a.symbol] ? formatPrice(prices[a.symbol].price) : "…"}
-                {r?.pUp != null && ` / Up ${Math.round(r.pUp * 100)}%`}
+              </span>
+              <span className={`block text-xs ${on ? "text-paper/60" : "text-muted"}`}>
+                {r?.pUp != null ? `Up ${Math.round(r.pUp * 100)}%` : "No round open"}
               </span>
             </button>
           );
