@@ -36,3 +36,22 @@ taken in advance (see [security.md](security.md)); the round stores the id and c
 - The keeper sends the hour's opens first and together, each with a fresh salt, because only opens have a deadline.
 - The keeper stops opening rounds when the treasury cannot pay rent and seed for another one.
 - If the keeper stops, any wallet can settle and recycle open rounds; the instructions are permissionless.
+
+## Parlays ("let it ride")
+
+A parlay chains 2 or 3 hourly calls, one per hour, starting with the current hour. It has no pool of
+its own. Each leg is an ordinary buy in that hour's pm-AMM market, made by a per-parlay PDA.
+
+1. **`create_parlay`.** The owner's stake (≤ 10 mUSDC) moves to the parlay's USDC account, and leg one
+   is bought in the current hourly round at the owner's quoted minimum.
+2. **`advance_parlay`.** Permissionless; the keeper sends it after each settle and before recycling.
+   - A losing leg ends the parlay.
+   - A winning leg is claimed, and the whole payout buys the next leg. The next round's address comes
+     from the parlay's stored asset and hour, so the caller chooses nothing.
+   - The buy happens only inside that round's first 300 s, at no worse than 85% per token.
+   - If the round never opened, or the window has passed, the parlay cashes out and keeps the USDC.
+3. **`withdraw_parlay`.** Owner only, once the parlay has ended. It pays out the USDC and closes the
+   account.
+
+Two winning legs bought near 50% pay about four times the stake, less the 2% fee on each buy. That is
+the product of the two fills, with no house edge beyond the pool's own price.
