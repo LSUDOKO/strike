@@ -2,7 +2,7 @@ import "server-only";
 import { cacheLife } from "next/cache";
 import { Connection, LAMPORTS_PER_SOL } from "@solana/web3.js";
 import { getAccount } from "@solana/spl-token";
-import { StrikeClient, ata, bytesToHex, decodePmMarket, decodeSymbol, pmAccounts, upProbability } from "@strike/sdk";
+import { FEEDS, HERMES_URL, StrikeClient, ata, bytesToHex, decodePmMarket, decodeSymbol, hourlyVol, pmAccounts, upProbability } from "@strike/sdk";
 import type { Board, RoundView } from "./types";
 
 const STATUS = ["open", "settled", "recycled"] as const;
@@ -67,4 +67,25 @@ export async function loadBoard(): Promise<Board> {
       .sort((a, b) => ["SOL", "BTC", "ETH"].indexOf(a.symbol) - ["SOL", "BTC", "ETH"].indexOf(b.symbol)),
     rounds: views,
   };
+}
+
+/** Hourly volatility per symbol, from the 9 hourly Pyth prices ending at `hour` (hours since epoch). Cached per hour. */
+export async function loadVols(hour: number): Promise<Record<string, number | null>> {
+  "use cache";
+  cacheLife("hours");
+  const key = process.env.PYTH_API_KEY;
+  if (!key) throw new Error("PYTH_API_KEY is not set on the server");
+  const ids = Object.values(FEEDS).map((f) => `ids[]=${f}`).join("&");
+  const series: Record<string, number[]> = {};
+  // One request per hour for all feeds, one at a time: Hermes rate-limits historical reads.
+  for (let i = 0; i < 9; i++) {
+    const res = await fetch(`${HERMES_URL}/v2/updates/price/${(hour - 8 + i) * 3600}?${ids}&parsed=true`, {
+      headers: { Authorization: `Bearer ${key}` },
+    });
+    if (!res.ok) throw new Error(`Pyth Hermes returned ${res.status}`);
+    const body = (await res.json()) as { parsed: { id: string; price: { price: string; expo: number } }[] };
+    for (const p of body.parsed) (series[p.id] ??= []).push(Number(p.price.price) * 10 ** p.price.expo);
+    await new Promise((r) => setTimeout(r, 300));
+  }
+  return Object.fromEntries(Object.entries(FEEDS).map(([symbol, feed]) => [symbol, hourlyVol(series[feed] ?? [])]));
 }

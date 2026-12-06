@@ -33,6 +33,7 @@ function usePoll<T>(url: string, everyMs: number) {
 
 export const useBoard = () => usePoll<Board>("/api/board", 8000);
 export const usePrices = () => usePoll<Prices>("/api/prices", 3000);
+export const useVols = () => usePoll<Record<string, number | null>>("/api/vol", 600_000);
 
 /** Unix seconds, ticking once a second; 0 until mounted, so prerendering never reads the clock. */
 export function useNow(): number {
