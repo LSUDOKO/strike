@@ -11,7 +11,7 @@
 //! `PARLAY_BUY_WINDOW_SECS` of its round and at no worse than `PARLAY_MAX_PRICE_BPS`.
 
 use anchor_lang::prelude::*;
-use anchor_spl::associated_token::{get_associated_token_address, AssociatedToken};
+use anchor_spl::associated_token::AssociatedToken;
 use anchor_spl::token::{self, Mint, Token, TokenAccount, Transfer};
 
 use crate::constants::*;
@@ -323,14 +323,23 @@ pub fn handle_advance_parlay(ctx: Context<AdvanceParlay>) -> Result<()> {
     // The next leg's round: same rules as the first, one hour later.
     let next_t0 = ctx.accounts.parlay.t0 + ctx.accounts.config.round_secs;
     let next_feed = ctx.accounts.parlay.feeds[next_leg];
-    let (expected, _) = Pubkey::find_program_address(&[ROUND_SEED, next_feed.as_ref(), &next_t0.to_le_bytes()], &crate::ID);
-    require_keys_eq!(ctx.accounts.next_round.key(), expected, StrikeError::WrongMarket);
     let next = &ctx.accounts.next_round;
     let now = Clock::get()?.unix_timestamp;
-    let buyable = next.owner == &crate::ID && !next.data_is_empty() && {
+    let seeds: &[&[u8]] = &[ROUND_SEED, next_feed.as_ref(), &next_t0.to_le_bytes()];
+    let buyable = if next.owner == &crate::ID && !next.data_is_empty() {
+        // An existing round proves its address with its stored bump, which costs far less than a
+        // bump search; the swap after this needs the compute.
         let r = Round::try_deserialize(&mut &next.try_borrow_data()?[..])?;
+        let address = Pubkey::create_program_address(&[seeds, &[&[r.bump][..]]].concat(), &crate::ID)
+            .map_err(|_| StrikeError::WrongMarket)?;
+        require_keys_eq!(next.key(), address, StrikeError::WrongMarket);
         require_keys_eq!(r.pm_market, ctx.accounts.next_market.key(), StrikeError::WrongMarket);
         r.status == STATUS_OPEN && now <= r.t0 + PARLAY_BUY_WINDOW_SECS
+    } else {
+        // A missing round must still be the right address, or any empty account would force a cash-out.
+        let (expected, _) = Pubkey::find_program_address(seeds, &crate::ID);
+        require_keys_eq!(next.key(), expected, StrikeError::WrongMarket);
+        false
     };
     if !buyable {
         // The next round never opened, or the window passed: the parlay keeps the USDC.
@@ -342,16 +351,8 @@ pub fn handle_advance_parlay(ctx: Context<AdvanceParlay>) -> Result<()> {
     // pm-AMM checks the mints and vault against the market but its IDL does not show that it checks
     // who owns the token accounts, so the tokens must land in the parlay's own accounts.
     let auth_key = ctx.accounts.auth.key();
-    require_keys_eq!(
-        ctx.accounts.next_auth_yes.key(),
-        get_associated_token_address(&auth_key, &ctx.accounts.next_yes_mint.key()),
-        StrikeError::WrongMarket
-    );
-    require_keys_eq!(
-        ctx.accounts.next_auth_no.key(),
-        get_associated_token_address(&auth_key, &ctx.accounts.next_no_mint.key()),
-        StrikeError::WrongMarket
-    );
+    token_account_of(&ctx.accounts.next_auth_yes, &ctx.accounts.next_yes_mint.key(), &auth_key)?;
+    token_account_of(&ctx.accounts.next_auth_no, &ctx.accounts.next_no_mint.key(), &auth_key)?;
     let side = ctx.accounts.parlay.sides[next_leg];
     let a = &ctx.accounts;
     swap(
@@ -481,4 +482,13 @@ fn swap<'info>(
         amount_in,
         min_output,
     )
+}
+
+/// An SPL token account of `mint` owned by `owner`: read from its bytes (mint at 0, owner at 32),
+/// cheaper than deriving the associated address.
+fn token_account_of(account: &AccountInfo, mint: &Pubkey, owner: &Pubkey) -> Result<()> {
+    require_keys_eq!(*account.owner, anchor_spl::token::ID, StrikeError::WrongMarket);
+    let data = account.try_borrow_data()?;
+    require!(data.len() >= 64 && &data[..32] == mint.as_ref() && &data[32..64] == owner.as_ref(), StrikeError::WrongMarket);
+    Ok(())
 }

@@ -256,3 +256,16 @@ fn advance_cannot_send_the_next_leg_to_another_wallet() {
     assert_err_code(advance_to(&mut h, &owner.pubkey(), T0, Some(&thief)), code(StrikeError::WrongMarket));
     advance(&mut h, &owner.pubkey(), T0).unwrap();
 }
+
+#[test]
+fn a_parlay_still_advances_after_its_round_is_recycled() {
+    let mut h = setup();
+    let owner = start(&mut h, vec![UP, UP]);
+    h.open_round(T1, T1 + 5, 15_100_000_000).unwrap();
+    h.settle_round(T0, T1 + 6, 15_100_000_000, -8).unwrap();
+    // The keeper recycles before a failed advance is retried.
+    h.recycle_round(T0).unwrap();
+    advance(&mut h, &owner.pubkey(), T0).unwrap();
+    let p: strike::Parlay = h.account(&parlay_pda(&owner.pubkey()));
+    assert_eq!((p.leg, p.status), (1, strike::PARLAY_LIVE));
+}
