@@ -30,4 +30,4 @@ The SOL round of 6 Dec 2026, 10:00–11:00 UTC, is followed through its whole li
 | The app shows a model fair value beside the pool price | `sdk/src/fair.ts` `fairUpProbability`, `hourlyVol`; `app/app/api/vol/route.ts` | `pnpm -F @strike/sdk test` (`fair.test.ts`); [/api/vol](https://strike-phi-sooty.vercel.app/api/vol) |
 | The Hermes API key never reaches the browser | `app/app/api/prices/route.ts` | `grep -r PYTH_API_KEY app/components app/lib/hooks.ts` finds nothing |
 
-Test suites: `cargo test -p strike` (46), `pnpm -F @strike/sdk test` (21), `pnpm -F @strike/keeper test` (16), `pnpm -F @strike/app test` (10).
+Test suites: `cargo test -p strike` (46), `pnpm -F @strike/sdk test` (21), `pnpm -F @strike/keeper test` (19), `pnpm -F @strike/app test` (10).

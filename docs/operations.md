@@ -45,6 +45,9 @@ The keeper writes one JSON line per event. Every five minutes it writes a heartb
 {"event":"heartbeat","treasurySol":1.5377597,"treasuryUsdc":825.552467,"openRounds":3,"runwayHours":14}
 ```
 
+Set `ALERT_WEBHOOK_URL` (a Discord or Slack incoming webhook, or any URL that accepts JSON) and the keeper
+posts a line there for a low treasury, a failed action or a failed tick.
+
 - No heartbeat for ten minutes: the keeper is down or the RPC is unreachable.
 - `"warning":"treasury_low"`: under six hours of rent left. Fund the treasury or pause assets.
 - `"ok":false` on an action: the error text is in `error`. RPC errors that pass on retry are retried three
