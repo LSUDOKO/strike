@@ -1,7 +1,7 @@
 mod common;
 
 use common::*;
-use strike::error::StrikeError;
+use strike::{constants::MAX_OPEN_DELAY_SECS, error::StrikeError};
 use strike::pm_amm::accounts::Market;
 use strike::Round;
 
@@ -58,10 +58,19 @@ fn open_round_rejects_future_t0() {
 }
 
 #[test]
-fn open_round_rejects_late() {
+fn open_round_accepts_open_at_delay_cap() {
     let mut h = setup();
     h.with_sol_asset();
-    assert_err_code(h.open_round(T0, T0 + ROUND_SECS - 299, 1), code(StrikeError::RoundTooLate));
+    h.open_round(T0, T0 + MAX_OPEN_DELAY_SECS, 1).unwrap();
+}
+
+#[test]
+fn open_round_rejects_open_after_delay_cap() {
+    // A late open would seed a 50% market after the price has already moved away from the strike.
+    let mut h = setup();
+    h.with_sol_asset();
+    assert_err_code(h.open_round(T0, T0 + MAX_OPEN_DELAY_SECS + 1, 1), code(StrikeError::OpenWindowClosed));
+    assert_err_code(h.open_round(T0, T0 + ROUND_SECS - 299, 1), code(StrikeError::OpenWindowClosed));
 }
 
 #[test]

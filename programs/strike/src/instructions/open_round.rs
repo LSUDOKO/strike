@@ -93,6 +93,7 @@ pub fn handle_open_round(ctx: Context<OpenRound>, t0: i64) -> Result<()> {
     require!(asset.active, StrikeError::AssetPaused);
     require!(t0 % config.round_secs == 0, StrikeError::UnalignedT0);
     require!(now >= t0, StrikeError::RoundNotStarted);
+    require!(now - t0 <= MAX_OPEN_DELAY_SECS, StrikeError::OpenWindowClosed);
     let end_ts = t0 + config.round_secs;
     require!(end_ts - now > MIN_TRADING_SECS, StrikeError::RoundTooLate);
 

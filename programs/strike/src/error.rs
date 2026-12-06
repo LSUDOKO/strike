@@ -36,4 +36,6 @@ pub enum StrikeError {
     NotSettled,
     #[msg("Round is already recycled")]
     AlreadyRecycled,
+    #[msg("Too late to open this round")]
+    OpenWindowClosed,
 }
