@@ -29,7 +29,7 @@ pub struct OpenRound<'info> {
         init,
         payer = payer,
         space = 8 + Round::INIT_SPACE,
-        seeds = [ROUND_SEED, asset.feed_id.as_ref(), &t0.to_le_bytes(), round_len_seed(round_secs, config.round_secs)],
+        seeds = [ROUND_SEED, asset.feed_id.as_ref(), &t0.to_le_bytes(), round_len_seed(round_secs)],
         bump,
     )]
     pub round: Box<Account<'info, Round>>,

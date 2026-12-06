@@ -32,12 +32,13 @@ pub const SHORT_ROUND_SECS: i64 = 900;
 
 const SHORT_SECS_LE: [u8; 8] = SHORT_ROUND_SECS.to_le_bytes();
 
-/// Last seed of a Round address. Rounds of the config's length keep the address they always had
-/// (an empty seed adds nothing); short rounds get their own, so both can run in the same hour.
-pub fn round_len_seed(round_secs: i64, default_secs: i64) -> &'static [u8] {
-    if round_secs == default_secs {
-        &[]
-    } else {
+/// Last seed of a Round address. Regular rounds keep the address they always had (an empty seed adds
+/// nothing); short rounds get their own, so both can run in the same hour. Keyed on the short length
+/// itself, not on the config, so changing the config never moves an existing round's address.
+pub fn round_len_seed(round_secs: i64) -> &'static [u8] {
+    if round_secs == SHORT_ROUND_SECS {
         &SHORT_SECS_LE
+    } else {
+        &[]
     }
 }

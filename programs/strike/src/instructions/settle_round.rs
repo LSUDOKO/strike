@@ -17,7 +17,7 @@ pub struct SettleRound<'info> {
 
     #[account(
         mut,
-        seeds = [ROUND_SEED, round.feed_id.as_ref(), &round.t0.to_le_bytes(), round_len_seed(round.end_ts - round.t0, config.round_secs)],
+        seeds = [ROUND_SEED, round.feed_id.as_ref(), &round.t0.to_le_bytes(), round_len_seed(round.end_ts - round.t0)],
         bump = round.bump,
         has_one = pm_market @ StrikeError::WrongMarket,
     )]

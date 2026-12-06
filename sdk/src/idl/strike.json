@@ -1541,7 +1541,7 @@
     {
       "code": 6001,
       "name": "InvalidRoundSecs",
-      "msg": "round_secs must be at least 600"
+      "msg": "round_secs must be at least 600 and not the short round length"
     },
     {
       "code": 6002,

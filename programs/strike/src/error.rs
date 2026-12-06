@@ -4,7 +4,7 @@ use anchor_lang::prelude::*;
 pub enum StrikeError {
     #[msg("Only the admin can do this")]
     Unauthorized,
-    #[msg("round_secs must be at least 600")]
+    #[msg("round_secs must be at least 600 and not the short round length")]
     InvalidRoundSecs,
     #[msg("seed_usdc must be greater than zero")]
     InvalidSeed,

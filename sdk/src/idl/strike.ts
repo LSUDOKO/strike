@@ -1547,7 +1547,7 @@ export type Strike = {
     {
       "code": 6001,
       "name": "invalidRoundSecs",
-      "msg": "round_secs must be at least 600"
+      "msg": "round_secs must be at least 600 and not the short round length"
     },
     {
       "code": 6002,

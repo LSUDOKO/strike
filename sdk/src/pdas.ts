@@ -1,6 +1,6 @@
 import { PublicKey } from "@solana/web3.js";
 import { getAssociatedTokenAddressSync } from "@solana/spl-token";
-import { DEFAULT_ROUND_SECS, METAPLEX_PROGRAM_ID, PM_AMM_PROGRAM_ID, STRIKE_PROGRAM_ID } from "./constants.js";
+import { DEFAULT_ROUND_SECS, METAPLEX_PROGRAM_ID, SHORT_ROUND_SECS, PM_AMM_PROGRAM_ID, STRIKE_PROGRAM_ID } from "./constants.js";
 import { i64le } from "./bytes.js";
 
 const enc = (s: string) => new TextEncoder().encode(s);
@@ -11,9 +11,9 @@ export const configPda = (programId = STRIKE_PROGRAM_ID) => find([enc("config")]
 export const treasuryPda = (programId = STRIKE_PROGRAM_ID) => find([enc("treasury")], programId);
 export const assetPda = (feedId: Uint8Array, programId = STRIKE_PROGRAM_ID) =>
   find([enc("asset"), feedId], programId);
-/** Rounds of the default length keep the original seeds; other lengths add the length as a seed. */
+/** Regular rounds keep the original seeds; short rounds add their length as a seed (as the program does). */
 export const roundPda = (feedId: Uint8Array, t0: number, programId = STRIKE_PROGRAM_ID, roundSecs = DEFAULT_ROUND_SECS) =>
-  find([enc("round"), feedId, i64le(t0), ...(roundSecs === DEFAULT_ROUND_SECS ? [] : [i64le(roundSecs)])], programId);
+  find([enc("round"), feedId, i64le(t0), ...(roundSecs === SHORT_ROUND_SECS ? [i64le(roundSecs)] : [])], programId);
 export const shortSeriesPda = (feedId: Uint8Array, programId = STRIKE_PROGRAM_ID) =>
   find([enc("short"), feedId], programId);
 

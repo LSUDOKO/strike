@@ -38,7 +38,7 @@ pub fn handle_initialize_config(
     seed_usdc: u64,
     round_secs: i64,
 ) -> Result<()> {
-    require!(round_secs >= MIN_ROUND_SECS, StrikeError::InvalidRoundSecs);
+    require!(round_secs >= MIN_ROUND_SECS && round_secs != SHORT_ROUND_SECS, StrikeError::InvalidRoundSecs);
     require!(seed_usdc > 0, StrikeError::InvalidSeed);
 
     ctx.accounts.config.set_inner(Config {
