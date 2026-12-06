@@ -1,6 +1,7 @@
 "use client";
 import { useState } from "react";
-import { useBoard, useNow, usePrices } from "@/lib/hooks";
+import { fairUpProbability } from "@strike/sdk/browser";
+import { useBoard, useNow, usePrices, useVols } from "@/lib/hooks";
 import { countdown, formatPrice, hourUtc, timeUtc } from "@/lib/format";
 import { HourDial } from "./hour-dial";
 import { RoundList } from "./round-list";
@@ -10,6 +11,7 @@ import { TradePanel, type Side } from "./trade-panel";
 export function TradeBoard() {
   const { data: board, error } = useBoard();
   const { data: prices } = usePrices();
+  const { data: vols } = useVols();
   const now = useNow();
   const [symbol, setSymbol] = useState("SOL");
   const [side, setSide] = useState<Side>("up");
@@ -64,6 +66,7 @@ export function TradeBoard() {
               published at or after {hourUtc(live.t0)} (it landed at {timeUtc(live.strikePublishTime)}). The close is the first one at or after{" "}
               {hourUtc(live.endTs)}, read on-chain by anyone who settles the round.
             </p>
+            <FairValue pool={live.pUp} fair={price !== null && vols?.[symbol] ? fairUpProbability(price, live.strike, vols[symbol]!, live.endTs - now) : null} />
           </div>
           <div className="grid gap-6">
             <TradePanel
@@ -107,5 +110,21 @@ export function TradeBoard() {
         </div>
       </section>
     </>
+  );
+}
+
+/** The model's Up probability beside the pool's, so a trader can see which side looks cheap. */
+function FairValue({ pool, fair }: { pool: number | null; fair: number | null }) {
+  if (pool === null || fair === null) return null;
+  const gap = fair - pool;
+  const pct = (p: number) => `${Math.round(p * 100)}%`;
+  return (
+    <p className="mx-auto mt-4 max-w-md rounded-2xl bg-card px-4 py-3 text-center text-[15px] leading-relaxed">
+      Model fair value <strong>Up {pct(fair)}</strong>, pool <strong>Up {pct(pool)}</strong>.{" "}
+      <span className="text-muted">
+        {Math.abs(gap) < 0.03 ? "They agree." : `${gap > 0 ? "Up" : "Down"} looks cheap by ${Math.round(Math.abs(gap) * 100)} points.`} From the
+        price, the strike, the time left and the last 8 hours of Pyth volatility; a reference, not advice.
+      </span>
+    </p>
   );
 }
