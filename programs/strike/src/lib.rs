@@ -27,4 +27,12 @@ pub mod strike {
     pub fn update_config(ctx: Context<UpdateConfig>, seed_usdc: u64) -> Result<()> {
         instructions::update_config::handle_update_config(ctx, seed_usdc)
     }
+
+    pub fn add_asset(ctx: Context<AddAsset>, feed_id: [u8; 32], symbol: [u8; 8]) -> Result<()> {
+        instructions::add_asset::handle_add_asset(ctx, feed_id, symbol)
+    }
+
+    pub fn set_asset_active(ctx: Context<SetAssetActive>, active: bool) -> Result<()> {
+        instructions::set_asset_active::handle_set_asset_active(ctx, active)
+    }
 }
