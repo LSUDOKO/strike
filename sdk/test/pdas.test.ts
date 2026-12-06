@@ -15,11 +15,11 @@ describe("pdas", () => {
     const id = new Uint8Array(8);
     new DataView(id.buffer).setBigUint64(0, marketIdFor(sol, t0), true);
     const expected = PublicKey.findProgramAddressSync([enc("market"), id], PM_AMM_PROGRAM_ID)[0];
-    expect(pmAccounts(sol, t0).market.equals(expected)).toBe(true);
+    expect(pmAccounts(marketIdFor(sol, t0)).market.equals(expected)).toBe(true);
   });
 
   it("derives the LP position owned by the treasury", () => {
-    const pm = pmAccounts(sol, t0);
+    const pm = pmAccounts(marketIdFor(sol, t0));
     const expected = PublicKey.findProgramAddressSync(
       [enc("lp"), pm.market.toBytes(), treasuryPda().toBytes()],
       PM_AMM_PROGRAM_ID,

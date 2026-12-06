@@ -2,7 +2,6 @@ import { PublicKey } from "@solana/web3.js";
 import { getAssociatedTokenAddressSync } from "@solana/spl-token";
 import { METAPLEX_PROGRAM_ID, PM_AMM_PROGRAM_ID, STRIKE_PROGRAM_ID } from "./constants.js";
 import { i64le } from "./bytes.js";
-import { marketIdFor } from "./marketId.js";
 
 const enc = (s: string) => new TextEncoder().encode(s);
 const find = (seeds: Uint8Array[], programId = STRIKE_PROGRAM_ID) =>
@@ -29,9 +28,8 @@ export interface PmAccounts {
 const metadataPda = (mint: PublicKey) =>
   find([enc("metadata"), METAPLEX_PROGRAM_ID.toBytes(), mint.toBytes()], METAPLEX_PROGRAM_ID);
 
-/** The pm-AMM accounts of the round for `feedId` starting at `t0` (seeds from the pm-AMM IDL). */
-export function pmAccounts(feedId: Uint8Array, t0: number, programId = STRIKE_PROGRAM_ID): PmAccounts {
-  const marketId = marketIdFor(feedId, t0);
+/** The pm-AMM accounts of the market with this id, as stored in a Round (seeds from the pm-AMM IDL). */
+export function pmAccounts(marketId: bigint, programId = STRIKE_PROGRAM_ID): PmAccounts {
   const id = new Uint8Array(8);
   new DataView(id.buffer).setBigUint64(0, marketId, true);
   const market = find([enc("market"), id], PM_AMM_PROGRAM_ID);

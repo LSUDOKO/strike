@@ -19,6 +19,7 @@ import idl from "./idl/strike.json" with { type: "json" };
 import type { Strike } from "./idl/strike.js";
 import { encodeSymbol } from "./bytes.js";
 import { METAPLEX_PROGRAM_ID, PM_AMM_PROGRAM_ID, STRIKE_PROGRAM_ID } from "./constants.js";
+import { marketIdFor } from "./marketId.js";
 import { assetPda, ata, configPda, pmAccounts, roundPda, treasuryPda } from "./pdas.js";
 
 // Node loads Anchor's CJS build (exports under `default`); bundlers load its ESM build (named only).
@@ -129,10 +130,11 @@ export class StrikeClient {
       .instruction();
   }
 
-  async openRoundIx(payer: PublicKey, feedId: Uint8Array, t0: number, priceUpdate: PublicKey, collateralMint: PublicKey) {
-    const pm = pmAccounts(feedId, t0, this.programId);
+  /** `salt` picks the pm-AMM market id; retry with another one if that id is already taken. */
+  async openRoundIx(payer: PublicKey, feedId: Uint8Array, t0: number, priceUpdate: PublicKey, collateralMint: PublicKey, salt: bigint) {
+    const pm = pmAccounts(marketIdFor(feedId, t0, salt), this.programId);
     return this.program.methods
-      .openRound(new BN(t0))
+      .openRound(new BN(t0), new BN(salt.toString()))
       .accountsStrict({
         payer,
         config: this.config,
@@ -158,7 +160,15 @@ export class StrikeClient {
       .instruction();
   }
 
+  /** The pm-AMM accounts of an existing round, from the market id stored in it. */
+  private async pmOfRound(feedId: Uint8Array, t0: number) {
+    const round = await this.fetchRound(feedId, t0);
+    if (!round) throw new Error(`No round at ${t0}`);
+    return pmAccounts(BigInt(round.marketId.toString()), this.programId);
+  }
+
   async settleRoundIx(feedId: Uint8Array, t0: number, priceUpdate: PublicKey) {
+    const pm = await this.pmOfRound(feedId, t0);
     return this.program.methods
       .settleRound()
       .accountsStrict({
@@ -166,7 +176,7 @@ export class StrikeClient {
         round: roundPda(feedId, t0, this.programId),
         priceUpdate,
         treasury: this.treasury,
-        pmMarket: pmAccounts(feedId, t0, this.programId).market,
+        pmMarket: pm.market,
         pmAmmProgram: PM_AMM_PROGRAM_ID,
       })
       .instruction();
@@ -174,7 +184,7 @@ export class StrikeClient {
 
   /** Creates the treasury's YES/NO accounts if needed, then recycles. */
   async recycleRoundIxs(payer: PublicKey, feedId: Uint8Array, t0: number, collateralMint: PublicKey) {
-    const pm = pmAccounts(feedId, t0, this.programId);
+    const pm = await this.pmOfRound(feedId, t0);
     const treasuryYes = ata(this.treasury, pm.yesMint);
     const treasuryNo = ata(this.treasury, pm.noMint);
     const recycle = await this.program.methods
