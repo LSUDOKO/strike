@@ -3,7 +3,7 @@ import { health } from "../lib/health";
 import type { Board, RoundView } from "../lib/types";
 
 const T0 = 1_796_576_400;
-const round = (symbol: string, t0: number) => ({ symbol, t0 }) as RoundView;
+const round = (symbol: string, t0: number, secs = 3600) => ({ symbol, t0, endTs: t0 + secs }) as RoundView;
 const board = (rounds: RoundView[], sol = 1.5): Board => ({
   roundSecs: 3600,
   collateralMint: "",
@@ -17,6 +17,11 @@ const board = (rounds: RoundView[], sol = 1.5): Board => ({
 });
 
 describe("health", () => {
+  it("does not count a 15-minute round as the hour's round", () => {
+    const h = health(board([round("SOL", T0), round("BTC", T0, 900)]), T0 + 200);
+    expect(h.problems).toEqual(["no round this hour for BTC"]);
+  });
+
   it("is healthy when every active asset has this hour's round", () => {
     expect(health(board([round("SOL", T0), round("BTC", T0)]), T0 + 600)).toMatchObject({ ok: true, liveRounds: 2, runwayHours: 20 });
   });
