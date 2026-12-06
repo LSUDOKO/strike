@@ -1,0 +1,27 @@
+{
+  "cluster": "devnet",
+  "programId": "7Gc2s5TxfGmceUV3JjhMKesCpChkEVSmDE3QqUzEcy8d",
+  "config": "7Aj6r5GvHh93GUVi2izaNdt4a4Ao6xWNnRaNV5WW3AxE",
+  "treasury": "5Q1oELkboALkuu4B5cthvwqro8HNXwdeQv4hhWMuVZCs",
+  "treasuryUsdc": "ADWfCjCMFrWxh6V3eNc5KVqzitXHqpZuaW21oSqTS4AY",
+  "collateralMint": "3WQ8hCqTNwjrh8WzE2XyoZoUrd1miPcwWfMkmFPUMEWZ",
+  "seedUsdc": "50000000",
+  "roundSecs": 3600,
+  "assets": [
+    {
+      "symbol": "SOL",
+      "feedId": "ef0d8b6fda2ceba41da15d4095d1da392a0d2f8ed0c6c7bc0f4cfac8c280b56d",
+      "asset": "DWkgwmuvmPTXARx8EVf9Vg95qR4wTBDwbYz3WTyg1vAW"
+    },
+    {
+      "symbol": "BTC",
+      "feedId": "e62df6c8b4a85fe1a67db44dc12de5db330f7ac66b72dc658afedf0f4a415b43",
+      "asset": "BnLtQM1mG1hrs5fUhH6BTRhvMLsZp9cWAiSrD8HbcDts"
+    },
+    {
+      "symbol": "ETH",
+      "feedId": "ff61491a931112ddf1bd8147cd1b641375f79f5825126d665480874634fd0ace",
+      "asset": "BReF67KGqUSR8cMAZRotXkPZbnXw9qFdnyYzzCyfdYEF"
+    }
+  ]
+}
