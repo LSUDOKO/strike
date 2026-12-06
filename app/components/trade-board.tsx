@@ -66,6 +66,17 @@ export function TradeBoard() {
               published at or after {hourUtc(live.t0)} (it landed at {timeUtc(live.strikePublishTime)}). The close is the first one at or after{" "}
               {hourUtc(live.endTs)}, read on-chain by anyone who settles the round.
             </p>
+            <p className="mt-4 text-center text-sm">
+              <a
+                className="font-semibold text-strike underline underline-offset-4"
+                target="_blank"
+                rel="noreferrer"
+                href={`https://dial.to/?action=${encodeURIComponent(`solana-action:${window.location.origin}/api/actions/bet?symbol=${symbol}`)}&cluster=devnet`}
+              >
+                Share this round as a Blink
+              </a>
+              <span className="text-muted"> so anyone can bet on it from a link</span>
+            </p>
             <FairValue pool={live.pUp} fair={price !== null && vols?.[symbol] ? fairUpProbability(price, live.strike, vols[symbol]!, live.endTs - now) : null} />
           </div>
           <div className="grid gap-6">
