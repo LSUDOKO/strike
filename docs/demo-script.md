@@ -38,8 +38,8 @@ On the trade page.
 
 ## 2:00 – 2:30 · Faster rounds, a volatility round and a parlay
 
-- Switch the round picker to **15 min**: the same market, settled every quarter hour.
-- Switch to **SOL Move**: a volatility round. It asks whether SOL ends more than 0.40% away from the
+- Switch the market picker to **15 minutes**: the same market, settled every quarter hour.
+- Switch to **Big move** (SOL): a volatility round. It asks whether SOL ends more than 0.40% away from the
   strike in either direction, so it pays on a big move, not a direction.
 - Scroll to **Let it ride**. Pick SOL Up this hour and SOL Up next hour, stake 2, place it.
 
