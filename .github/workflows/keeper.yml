@@ -1,9 +1,11 @@
 name: Keeper
 
 # Runs the keeper across every hour boundary: it starts before the hour, opens the new rounds in their
-# 120 s window, settles and recycles the old ones, then stops. Needs two repository secrets:
+# 120 s window, settles and recycles the old ones, then stops. A late start covers the next hour, so a
+# run can last up to about 65 minutes. Needs these repository secrets:
 #   KEEPER_KEYPAIR  a funded Solana keypair file's JSON (any wallet; the keeper has no special rights)
 #   PYTH_API_KEY    Hermes API key
+#   RPC_URL         a dedicated devnet RPC (optional; the public one rate-limits)
 on:
   schedule:
     - cron: "48 * * * *"
@@ -16,7 +18,7 @@ concurrency:
 jobs:
   keeper:
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 75
     steps:
       - uses: actions/checkout@v4
       - uses: pnpm/action-setup@v4
