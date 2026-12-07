@@ -146,12 +146,20 @@ async function send(k: Keeper, action: Action, withSpot: boolean): Promise<strin
   if (action.kind === "advance") {
     const parlay = new PublicKey(action.parlay!);
     const account = await k.client.program.account.parlay.fetch(parlay);
+    // The cached list may be stale: a parlay that already moved on (or ended) is dropped, not resent.
+    const forget = () => (k.parlays = k.parlays.filter((p) => p.address !== action.parlay));
+    if (account.status !== 0 || account.t0.toNumber() !== action.t0) {
+      forget();
+      return [];
+    }
     const ixs = [
       ComputeBudgetProgram.setComputeUnitLimit({ units: 900_000 }),
       ComputeBudgetProgram.setComputeUnitPrice({ microLamports: PRIORITY_MICROLAMPORTS }),
       ...(await k.client.advanceParlayIxs(payer, parlay, account, mint)),
     ];
-    return [await sendIxs(k, ixs)];
+    const sig = await sendIxs(k, ixs);
+    forget(); // re-read with the next list if it is still live (it moved to the next leg)
+    return [sig];
   }
 
   if (action.kind === "recycle") {
