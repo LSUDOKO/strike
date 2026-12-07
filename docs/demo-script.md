@@ -1,4 +1,4 @@
-# Demo script (about 3 minutes)
+# Demo script (about 3½ minutes)
 
 Record on devnet with a wallet that holds devnet SOL. Start a few minutes after the hour so a round is
 open, and have one settled round on the Settled rounds page.
@@ -36,12 +36,22 @@ On the trade page.
 
 > It pays on the close at the end of the hour, not on moves inside it.
 
-## 2:00 – 2:20 · Positions
+## 2:00 – 2:30 · Faster rounds, a volatility round and a parlay
+
+- Switch the round picker to **15 min**: the same market, settled every quarter hour.
+- Switch to **SOL Move**: a volatility round. It asks whether SOL ends more than 0.40% away from the
+  strike in either direction, so it pays on a big move, not a direction.
+- Scroll to **Let it ride**. Pick SOL Up this hour and SOL Up next hour, stake 2, place it.
+
+> If the first hour wins, the program uses the whole payout to buy the next hour's side on-chain, with
+> no click from the owner. One loss ends it; if the next round never opens, it cashes out.
+
+## 2:30 – 2:50 · Positions
 
 - Open **Your positions**. The new Up position shows its value at current odds and a **Sell Up** button.
 - On a settled round, click **Claim**: 1 mUSDC per winning token.
 
-## 2:20 – 2:50 · Why you can trust the result
+## 2:50 – 3:20 · Why you can trust the result
 
 - Open **Settled rounds**. Each row shows the strike and close with their Pyth publish times.
 - Click **Market** on a row: on the explorer the pm-AMM market's authority is Strike's treasury PDA,
@@ -51,7 +61,7 @@ On the trade page.
 
 > The keeper only sends instructions anyone can send. If it stops, anyone can settle.
 
-## 2:50 – 3:00 · Close
+## 3:20 – 3:30 · Close
 
 > Strike gives the pm-AMM the oracle resolver it lacks, and gives perp traders an hourly hedge. Code,
 > tests and every transaction are in the repo.
