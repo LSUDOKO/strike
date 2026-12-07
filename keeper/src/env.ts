@@ -18,7 +18,7 @@ export function loadEnv(e: NodeJS.ProcessEnv = process.env): Env {
   if (!pythApiKey) throw new Error("PYTH_API_KEY is required (Hermes needs an API key)");
   const keypairPath = (e.KEEPER_KEYPAIR ?? "~/.config/solana/id.json").replace(/^~/, homedir());
   return {
-    rpcUrl: e.RPC_URL ?? (cluster === "devnet" ? "https://api.devnet.solana.com" : "https://api.mainnet-beta.solana.com"),
+    rpcUrl: e.RPC_URL || (cluster === "devnet" ? "https://api.devnet.solana.com" : "https://api.mainnet-beta.solana.com"),
     cluster,
     keeper: Keypair.fromSecretKey(Uint8Array.from(JSON.parse(readFileSync(keypairPath, "utf8")))),
     pythApiKey,
