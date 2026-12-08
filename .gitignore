@@ -8,6 +8,7 @@ test-ledger
 .surfpool
 .env
 .env.*
+!.env.example
 *.keypair.json
 keys/
 .next

@@ -40,4 +40,4 @@ The SOL round of 6 Dec 2026, 10:00–11:00 UTC, is followed through its whole li
 | A new wallet needs no SOL from elsewhere: the faucet sends 0.06 devnet SOL to wallets under 0.03 | `app/lib/faucet.ts`, `app/app/api/faucet/route.ts` | A fresh wallet through the production faucet: [0.06 SOL sent](https://explorer.solana.com/tx/3uqzSGbR7CMd5fq2yX2qQo5X7Dt5fzqkYdLk3rjcPnonYNoJ525cZMoXSGGszNMysYuxVihcuQJVRKsYdrevWKZA?cluster=devnet); a second request is refused because the wallet now has SOL |
 | The Hermes API key never reaches the browser | `app/app/api/prices/route.ts` | `grep -r PYTH_API_KEY app/components app/lib/hooks.ts` finds nothing |
 
-Test suites: `cargo test -p strike` (60), `pnpm -F @strike/sdk test` (23), `pnpm -F @strike/keeper test` (24), `pnpm -F app test` (15), `pnpm -F @strike/mcp test` (3).
+Test suites (150 tests, all passing on 8 December 2026; see [TESTING.md](TESTING.md)): `cargo test -p strike` (78), `pnpm -F @strike/sdk test` (27), `pnpm -F @strike/keeper test` (25), `pnpm -F @strike/app test` (17), `pnpm -F @strike/mcp test` (3).
