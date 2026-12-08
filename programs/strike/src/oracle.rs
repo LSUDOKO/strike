@@ -320,6 +320,15 @@ mod tests {
     }
 
     #[test]
+    fn level_vectors_match_the_sdk() {
+        // sdk/test/level.test.ts checks the same values.
+        assert_eq!(level_market_id_for(&[0xef; 32], 1_796_580_000, -50, 3), 14_960_844_465_605_243_050);
+        assert_eq!(level_open_bps(-50, 3000), 8199);
+        assert_eq!(level_open_bps(75, 7200), 1893);
+        assert_eq!(level_open_bps(-200, 86_400), 7541);
+    }
+
+    #[test]
     fn level_market_ids_differ_from_hourly_ones() {
         assert_ne!(
             level_market_id_for(&FEED, 3600, 0, 0),

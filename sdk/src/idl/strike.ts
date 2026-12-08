@@ -1539,6 +1539,308 @@ export type Strike = {
       "args": []
     },
     {
+      "name": "initVault",
+      "discriminator": [
+        77,
+        79,
+        85,
+        150,
+        33,
+        217,
+        52,
+        106
+      ],
+      "accounts": [
+        {
+          "name": "admin",
+          "writable": true,
+          "signer": true,
+          "relations": [
+            "config"
+          ]
+        },
+        {
+          "name": "config",
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  99,
+                  111,
+                  110,
+                  102,
+                  105,
+                  103
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "name": "vault",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  118,
+                  97,
+                  117,
+                  108,
+                  116
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "name": "shareMint",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  118,
+                  97,
+                  117,
+                  108,
+                  116,
+                  95,
+                  115,
+                  104,
+                  97,
+                  114,
+                  101,
+                  115
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "name": "treasury",
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  116,
+                  114,
+                  101,
+                  97,
+                  115,
+                  117,
+                  114,
+                  121
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "name": "treasuryUsdc",
+          "pda": {
+            "seeds": [
+              {
+                "kind": "account",
+                "path": "treasury"
+              },
+              {
+                "kind": "const",
+                "value": [
+                  6,
+                  221,
+                  246,
+                  225,
+                  215,
+                  101,
+                  161,
+                  147,
+                  217,
+                  203,
+                  225,
+                  70,
+                  206,
+                  235,
+                  121,
+                  172,
+                  28,
+                  180,
+                  133,
+                  237,
+                  95,
+                  91,
+                  55,
+                  145,
+                  58,
+                  140,
+                  245,
+                  133,
+                  126,
+                  255,
+                  0,
+                  169
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "collateralMint"
+              }
+            ],
+            "program": {
+              "kind": "const",
+              "value": [
+                140,
+                151,
+                37,
+                143,
+                78,
+                36,
+                137,
+                241,
+                187,
+                61,
+                16,
+                41,
+                20,
+                142,
+                13,
+                131,
+                11,
+                90,
+                19,
+                153,
+                218,
+                255,
+                16,
+                132,
+                4,
+                142,
+                123,
+                216,
+                219,
+                233,
+                248,
+                89
+              ]
+            }
+          }
+        },
+        {
+          "name": "collateralMint",
+          "relations": [
+            "config"
+          ]
+        },
+        {
+          "name": "adminShares",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "account",
+                "path": "admin"
+              },
+              {
+                "kind": "const",
+                "value": [
+                  6,
+                  221,
+                  246,
+                  225,
+                  215,
+                  101,
+                  161,
+                  147,
+                  217,
+                  203,
+                  225,
+                  70,
+                  206,
+                  235,
+                  121,
+                  172,
+                  28,
+                  180,
+                  133,
+                  237,
+                  95,
+                  91,
+                  55,
+                  145,
+                  58,
+                  140,
+                  245,
+                  133,
+                  126,
+                  255,
+                  0,
+                  169
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "shareMint"
+              }
+            ],
+            "program": {
+              "kind": "const",
+              "value": [
+                140,
+                151,
+                37,
+                143,
+                78,
+                36,
+                137,
+                241,
+                187,
+                61,
+                16,
+                41,
+                20,
+                142,
+                13,
+                131,
+                11,
+                90,
+                19,
+                153,
+                218,
+                255,
+                16,
+                132,
+                4,
+                142,
+                123,
+                216,
+                219,
+                233,
+                248,
+                89
+              ]
+            }
+          }
+        },
+        {
+          "name": "tokenProgram",
+          "address": "TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA"
+        },
+        {
+          "name": "associatedTokenProgram",
+          "address": "ATokenGPvbdGVxr1b2hvZbsiqW5xWH25efTNsLJA8knL"
+        },
+        {
+          "name": "systemProgram",
+          "address": "11111111111111111111111111111111"
+        }
+      ],
+      "args": []
+    },
+    {
       "name": "initializeConfig",
       "discriminator": [
         208,
@@ -1712,6 +2014,306 @@ export type Strike = {
         {
           "name": "roundSecs",
           "type": "i64"
+        }
+      ]
+    },
+    {
+      "name": "openLevelRound",
+      "discriminator": [
+        105,
+        188,
+        40,
+        178,
+        45,
+        168,
+        148,
+        247
+      ],
+      "accounts": [
+        {
+          "name": "payer",
+          "docs": [
+            "Anyone can open a level round. They pay for the LevelRound account and repay the treasury the",
+            "rent the pm-AMM accounts cost it, so opening one costs the treasury no SOL."
+          ],
+          "writable": true,
+          "signer": true
+        },
+        {
+          "name": "config",
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  99,
+                  111,
+                  110,
+                  102,
+                  105,
+                  103
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "name": "asset",
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  97,
+                  115,
+                  115,
+                  101,
+                  116
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "asset.feedId",
+                "account": "asset"
+              }
+            ]
+          }
+        },
+        {
+          "name": "levelRound",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  108,
+                  101,
+                  118,
+                  101,
+                  108
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "asset.feedId",
+                "account": "asset"
+              },
+              {
+                "kind": "arg",
+                "path": "endTs"
+              },
+              {
+                "kind": "arg",
+                "path": "offsetBps"
+              }
+            ]
+          }
+        },
+        {
+          "name": "spotUpdate",
+          "docs": [
+            "A recent price of the asset: the level is this spot times `1 + offset`."
+          ]
+        },
+        {
+          "name": "treasury",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  116,
+                  114,
+                  101,
+                  97,
+                  115,
+                  117,
+                  114,
+                  121
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "name": "treasuryUsdc",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "account",
+                "path": "treasury"
+              },
+              {
+                "kind": "const",
+                "value": [
+                  6,
+                  221,
+                  246,
+                  225,
+                  215,
+                  101,
+                  161,
+                  147,
+                  217,
+                  203,
+                  225,
+                  70,
+                  206,
+                  235,
+                  121,
+                  172,
+                  28,
+                  180,
+                  133,
+                  237,
+                  95,
+                  91,
+                  55,
+                  145,
+                  58,
+                  140,
+                  245,
+                  133,
+                  126,
+                  255,
+                  0,
+                  169
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "collateralMint"
+              }
+            ],
+            "program": {
+              "kind": "const",
+              "value": [
+                140,
+                151,
+                37,
+                143,
+                78,
+                36,
+                137,
+                241,
+                187,
+                61,
+                16,
+                41,
+                20,
+                142,
+                13,
+                131,
+                11,
+                90,
+                19,
+                153,
+                218,
+                255,
+                16,
+                132,
+                4,
+                142,
+                123,
+                216,
+                219,
+                233,
+                248,
+                89
+              ]
+            }
+          }
+        },
+        {
+          "name": "collateralMint",
+          "relations": [
+            "config"
+          ]
+        },
+        {
+          "name": "pmMarket",
+          "writable": true
+        },
+        {
+          "name": "yesMint",
+          "writable": true
+        },
+        {
+          "name": "noMint",
+          "writable": true
+        },
+        {
+          "name": "pmVault",
+          "writable": true
+        },
+        {
+          "name": "yesMetadata",
+          "writable": true
+        },
+        {
+          "name": "noMetadata",
+          "writable": true
+        },
+        {
+          "name": "lpPosition",
+          "writable": true
+        },
+        {
+          "name": "pmAmmProgram",
+          "address": "GV1FMGHRYBjQLaghE5fnGuYCuCcpdt3GD5xEX3TwN16y"
+        },
+        {
+          "name": "tokenMetadataProgram"
+        },
+        {
+          "name": "tokenProgram",
+          "address": "TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA"
+        },
+        {
+          "name": "systemProgram",
+          "address": "11111111111111111111111111111111"
+        },
+        {
+          "name": "rent",
+          "address": "SysvarRent111111111111111111111111111111111"
+        },
+        {
+          "name": "vault",
+          "docs": [
+            "The house vault: this round's seed counts towards its value until the round is recycled."
+          ],
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  118,
+                  97,
+                  117,
+                  108,
+                  116
+                ]
+              }
+            ]
+          }
+        }
+      ],
+      "args": [
+        {
+          "name": "endTs",
+          "type": "i64"
+        },
+        {
+          "name": "offsetBps",
+          "type": "i16"
+        },
+        {
+          "name": "salt",
+          "type": "u64"
         }
       ]
     },
@@ -2007,6 +2609,27 @@ export type Strike = {
         {
           "name": "rent",
           "address": "SysvarRent111111111111111111111111111111111"
+        },
+        {
+          "name": "vault",
+          "docs": [
+            "The house vault: this round's seed counts towards its value until the round is recycled."
+          ],
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  118,
+                  97,
+                  117,
+                  108,
+                  116
+                ]
+              }
+            ]
+          }
         }
       ],
       "args": [
@@ -2027,6 +2650,422 @@ export type Strike = {
           "type": "u8"
         }
       ]
+    },
+    {
+      "name": "recycleLevelRound",
+      "discriminator": [
+        89,
+        84,
+        222,
+        12,
+        57,
+        76,
+        117,
+        53
+      ],
+      "accounts": [
+        {
+          "name": "config",
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  99,
+                  111,
+                  110,
+                  102,
+                  105,
+                  103
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "name": "levelRound",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  108,
+                  101,
+                  118,
+                  101,
+                  108
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "levelRound.feedId",
+                "account": "levelRound"
+              },
+              {
+                "kind": "account",
+                "path": "levelRound.endTs",
+                "account": "levelRound"
+              },
+              {
+                "kind": "account",
+                "path": "levelRound.offsetBps",
+                "account": "levelRound"
+              }
+            ]
+          }
+        },
+        {
+          "name": "treasury",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  116,
+                  114,
+                  101,
+                  97,
+                  115,
+                  117,
+                  114,
+                  121
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "name": "treasuryUsdc",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "account",
+                "path": "treasury"
+              },
+              {
+                "kind": "const",
+                "value": [
+                  6,
+                  221,
+                  246,
+                  225,
+                  215,
+                  101,
+                  161,
+                  147,
+                  217,
+                  203,
+                  225,
+                  70,
+                  206,
+                  235,
+                  121,
+                  172,
+                  28,
+                  180,
+                  133,
+                  237,
+                  95,
+                  91,
+                  55,
+                  145,
+                  58,
+                  140,
+                  245,
+                  133,
+                  126,
+                  255,
+                  0,
+                  169
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "collateralMint"
+              }
+            ],
+            "program": {
+              "kind": "const",
+              "value": [
+                140,
+                151,
+                37,
+                143,
+                78,
+                36,
+                137,
+                241,
+                187,
+                61,
+                16,
+                41,
+                20,
+                142,
+                13,
+                131,
+                11,
+                90,
+                19,
+                153,
+                218,
+                255,
+                16,
+                132,
+                4,
+                142,
+                123,
+                216,
+                219,
+                233,
+                248,
+                89
+              ]
+            }
+          }
+        },
+        {
+          "name": "treasuryYes",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "account",
+                "path": "treasury"
+              },
+              {
+                "kind": "const",
+                "value": [
+                  6,
+                  221,
+                  246,
+                  225,
+                  215,
+                  101,
+                  161,
+                  147,
+                  217,
+                  203,
+                  225,
+                  70,
+                  206,
+                  235,
+                  121,
+                  172,
+                  28,
+                  180,
+                  133,
+                  237,
+                  95,
+                  91,
+                  55,
+                  145,
+                  58,
+                  140,
+                  245,
+                  133,
+                  126,
+                  255,
+                  0,
+                  169
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "yesMint"
+              }
+            ],
+            "program": {
+              "kind": "const",
+              "value": [
+                140,
+                151,
+                37,
+                143,
+                78,
+                36,
+                137,
+                241,
+                187,
+                61,
+                16,
+                41,
+                20,
+                142,
+                13,
+                131,
+                11,
+                90,
+                19,
+                153,
+                218,
+                255,
+                16,
+                132,
+                4,
+                142,
+                123,
+                216,
+                219,
+                233,
+                248,
+                89
+              ]
+            }
+          }
+        },
+        {
+          "name": "treasuryNo",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "account",
+                "path": "treasury"
+              },
+              {
+                "kind": "const",
+                "value": [
+                  6,
+                  221,
+                  246,
+                  225,
+                  215,
+                  101,
+                  161,
+                  147,
+                  217,
+                  203,
+                  225,
+                  70,
+                  206,
+                  235,
+                  121,
+                  172,
+                  28,
+                  180,
+                  133,
+                  237,
+                  95,
+                  91,
+                  55,
+                  145,
+                  58,
+                  140,
+                  245,
+                  133,
+                  126,
+                  255,
+                  0,
+                  169
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "noMint"
+              }
+            ],
+            "program": {
+              "kind": "const",
+              "value": [
+                140,
+                151,
+                37,
+                143,
+                78,
+                36,
+                137,
+                241,
+                187,
+                61,
+                16,
+                41,
+                20,
+                142,
+                13,
+                131,
+                11,
+                90,
+                19,
+                153,
+                218,
+                255,
+                16,
+                132,
+                4,
+                142,
+                123,
+                216,
+                219,
+                233,
+                248,
+                89
+              ]
+            }
+          }
+        },
+        {
+          "name": "pmMarket",
+          "writable": true,
+          "relations": [
+            "levelRound"
+          ]
+        },
+        {
+          "name": "collateralMint",
+          "relations": [
+            "config"
+          ]
+        },
+        {
+          "name": "yesMint",
+          "writable": true
+        },
+        {
+          "name": "noMint",
+          "writable": true
+        },
+        {
+          "name": "pmVault",
+          "writable": true
+        },
+        {
+          "name": "lpPosition",
+          "writable": true
+        },
+        {
+          "name": "pmAmmProgram",
+          "address": "GV1FMGHRYBjQLaghE5fnGuYCuCcpdt3GD5xEX3TwN16y"
+        },
+        {
+          "name": "tokenProgram",
+          "address": "TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA"
+        },
+        {
+          "name": "vault",
+          "docs": [
+            "The house vault: this round's seed counts towards its value until the round is recycled."
+          ],
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  118,
+                  97,
+                  117,
+                  108,
+                  116
+                ]
+              }
+            ]
+          }
+        }
+      ],
+      "args": []
     },
     {
       "name": "recycleRound",
@@ -2390,6 +3429,27 @@ export type Strike = {
         {
           "name": "tokenProgram",
           "address": "TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA"
+        },
+        {
+          "name": "vault",
+          "docs": [
+            "The house vault: this round's seed counts towards its value until the round is recycled."
+          ],
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  118,
+                  97,
+                  117,
+                  108,
+                  116
+                ]
+              }
+            ]
+          }
         }
       ],
       "args": [
@@ -2467,6 +3527,107 @@ export type Strike = {
           "type": "bool"
         }
       ]
+    },
+    {
+      "name": "settleLevelRound",
+      "discriminator": [
+        151,
+        122,
+        226,
+        12,
+        94,
+        253,
+        251,
+        235
+      ],
+      "accounts": [
+        {
+          "name": "config",
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  99,
+                  111,
+                  110,
+                  102,
+                  105,
+                  103
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "name": "levelRound",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  108,
+                  101,
+                  118,
+                  101,
+                  108
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "levelRound.feedId",
+                "account": "levelRound"
+              },
+              {
+                "kind": "account",
+                "path": "levelRound.endTs",
+                "account": "levelRound"
+              },
+              {
+                "kind": "account",
+                "path": "levelRound.offsetBps",
+                "account": "levelRound"
+              }
+            ]
+          }
+        },
+        {
+          "name": "priceUpdate"
+        },
+        {
+          "name": "treasury",
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  116,
+                  114,
+                  101,
+                  97,
+                  115,
+                  117,
+                  114,
+                  121
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "name": "pmMarket",
+          "writable": true,
+          "relations": [
+            "levelRound"
+          ]
+        },
+        {
+          "name": "pmAmmProgram",
+          "address": "GV1FMGHRYBjQLaghE5fnGuYCuCcpdt3GD5xEX3TwN16y"
+        }
+      ],
+      "args": []
     },
     {
       "name": "settleRound",
@@ -2588,6 +3749,398 @@ export type Strike = {
       "args": [
         {
           "name": "seedUsdc",
+          "type": "u64"
+        }
+      ]
+    },
+    {
+      "name": "vaultDeposit",
+      "discriminator": [
+        231,
+        150,
+        41,
+        113,
+        180,
+        104,
+        162,
+        120
+      ],
+      "accounts": [
+        {
+          "name": "user",
+          "writable": true,
+          "signer": true
+        },
+        {
+          "name": "config",
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  99,
+                  111,
+                  110,
+                  102,
+                  105,
+                  103
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "name": "vault",
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  118,
+                  97,
+                  117,
+                  108,
+                  116
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "name": "shareMint",
+          "writable": true,
+          "relations": [
+            "vault"
+          ]
+        },
+        {
+          "name": "treasury",
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  116,
+                  114,
+                  101,
+                  97,
+                  115,
+                  117,
+                  114,
+                  121
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "name": "treasuryUsdc",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "account",
+                "path": "treasury"
+              },
+              {
+                "kind": "const",
+                "value": [
+                  6,
+                  221,
+                  246,
+                  225,
+                  215,
+                  101,
+                  161,
+                  147,
+                  217,
+                  203,
+                  225,
+                  70,
+                  206,
+                  235,
+                  121,
+                  172,
+                  28,
+                  180,
+                  133,
+                  237,
+                  95,
+                  91,
+                  55,
+                  145,
+                  58,
+                  140,
+                  245,
+                  133,
+                  126,
+                  255,
+                  0,
+                  169
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "collateralMint"
+              }
+            ],
+            "program": {
+              "kind": "const",
+              "value": [
+                140,
+                151,
+                37,
+                143,
+                78,
+                36,
+                137,
+                241,
+                187,
+                61,
+                16,
+                41,
+                20,
+                142,
+                13,
+                131,
+                11,
+                90,
+                19,
+                153,
+                218,
+                255,
+                16,
+                132,
+                4,
+                142,
+                123,
+                216,
+                219,
+                233,
+                248,
+                89
+              ]
+            }
+          }
+        },
+        {
+          "name": "collateralMint",
+          "relations": [
+            "config"
+          ]
+        },
+        {
+          "name": "userUsdc",
+          "writable": true
+        },
+        {
+          "name": "userShares",
+          "writable": true
+        },
+        {
+          "name": "tokenProgram",
+          "address": "TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA"
+        }
+      ],
+      "args": [
+        {
+          "name": "amount",
+          "type": "u64"
+        }
+      ]
+    },
+    {
+      "name": "vaultWithdraw",
+      "discriminator": [
+        98,
+        28,
+        187,
+        98,
+        87,
+        69,
+        46,
+        64
+      ],
+      "accounts": [
+        {
+          "name": "user",
+          "writable": true,
+          "signer": true
+        },
+        {
+          "name": "config",
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  99,
+                  111,
+                  110,
+                  102,
+                  105,
+                  103
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "name": "vault",
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  118,
+                  97,
+                  117,
+                  108,
+                  116
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "name": "shareMint",
+          "writable": true,
+          "relations": [
+            "vault"
+          ]
+        },
+        {
+          "name": "treasury",
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  116,
+                  114,
+                  101,
+                  97,
+                  115,
+                  117,
+                  114,
+                  121
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "name": "treasuryUsdc",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "account",
+                "path": "treasury"
+              },
+              {
+                "kind": "const",
+                "value": [
+                  6,
+                  221,
+                  246,
+                  225,
+                  215,
+                  101,
+                  161,
+                  147,
+                  217,
+                  203,
+                  225,
+                  70,
+                  206,
+                  235,
+                  121,
+                  172,
+                  28,
+                  180,
+                  133,
+                  237,
+                  95,
+                  91,
+                  55,
+                  145,
+                  58,
+                  140,
+                  245,
+                  133,
+                  126,
+                  255,
+                  0,
+                  169
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "collateralMint"
+              }
+            ],
+            "program": {
+              "kind": "const",
+              "value": [
+                140,
+                151,
+                37,
+                143,
+                78,
+                36,
+                137,
+                241,
+                187,
+                61,
+                16,
+                41,
+                20,
+                142,
+                13,
+                131,
+                11,
+                90,
+                19,
+                153,
+                218,
+                255,
+                16,
+                132,
+                4,
+                142,
+                123,
+                216,
+                219,
+                233,
+                248,
+                89
+              ]
+            }
+          }
+        },
+        {
+          "name": "collateralMint",
+          "relations": [
+            "config"
+          ]
+        },
+        {
+          "name": "userUsdc",
+          "writable": true
+        },
+        {
+          "name": "userShares",
+          "writable": true
+        },
+        {
+          "name": "tokenProgram",
+          "address": "TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA"
+        }
+      ],
+      "args": [
+        {
+          "name": "shares",
           "type": "u64"
         }
       ]
@@ -2954,6 +4507,26 @@ export type Strike = {
         {
           "name": "tokenProgram",
           "address": "TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA"
+        },
+        {
+          "name": "vault",
+          "docs": [
+            "USDC belongs to its shareholders and leaves only through `vault_withdraw`."
+          ],
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  118,
+                  97,
+                  117,
+                  108,
+                  116
+                ]
+              }
+            ]
+          }
         }
       ],
       "args": [
@@ -2989,6 +4562,19 @@ export type Strike = {
         250,
         204,
         130
+      ]
+    },
+    {
+      "name": "levelRound",
+      "discriminator": [
+        87,
+        118,
+        63,
+        124,
+        31,
+        233,
+        29,
+        173
       ]
     },
     {
@@ -3031,6 +4617,19 @@ export type Strike = {
       ]
     },
     {
+      "name": "vault",
+      "discriminator": [
+        211,
+        8,
+        232,
+        43,
+        2,
+        152,
+        117,
+        119
+      ]
+    },
+    {
       "name": "volSeries",
       "discriminator": [
         226,
@@ -3045,6 +4644,45 @@ export type Strike = {
     }
   ],
   "events": [
+    {
+      "name": "levelRoundOpened",
+      "discriminator": [
+        253,
+        42,
+        67,
+        200,
+        54,
+        149,
+        59,
+        180
+      ]
+    },
+    {
+      "name": "levelRoundRecycled",
+      "discriminator": [
+        226,
+        172,
+        140,
+        132,
+        161,
+        204,
+        243,
+        251
+      ]
+    },
+    {
+      "name": "levelRoundSettled",
+      "discriminator": [
+        148,
+        118,
+        59,
+        140,
+        141,
+        154,
+        26,
+        81
+      ]
+    },
     {
       "name": "parlayAdvanced",
       "discriminator": [
@@ -3095,6 +4733,32 @@ export type Strike = {
         200,
         234,
         222
+      ]
+    },
+    {
+      "name": "vaultDeposited",
+      "discriminator": [
+        59,
+        62,
+        43,
+        200,
+        220,
+        104,
+        100,
+        67
+      ]
+    },
+    {
+      "name": "vaultWithdrawn",
+      "discriminator": [
+        238,
+        9,
+        219,
+        172,
+        188,
+        77,
+        72,
+        104
       ]
     }
   ],
@@ -3223,6 +4887,41 @@ export type Strike = {
       "code": 6024,
       "name": "parlayNotFinished",
       "msg": "Parlay is still live"
+    },
+    {
+      "code": 6025,
+      "name": "invalidLevel",
+      "msg": "Level must be a non-zero multiple of 0.25% within 20% of the spot"
+    },
+    {
+      "code": 6026,
+      "name": "invalidLevelEnd",
+      "msg": "Level rounds end on an hour boundary, more than 5 minutes and at most a day ahead"
+    },
+    {
+      "code": 6027,
+      "name": "levelOutOfBand",
+      "msg": "At this level and horizon the fair price is outside the band the pool can open at"
+    },
+    {
+      "code": 6028,
+      "name": "treasuryReserve",
+      "msg": "The treasury must keep a reserve for the regular rounds"
+    },
+    {
+      "code": 6029,
+      "name": "vaultAmount",
+      "msg": "Amount must be greater than zero and buy at least one share or one raw USDC unit"
+    },
+    {
+      "code": 6030,
+      "name": "vaultIlliquid",
+      "msg": "The treasury does not hold enough idle USDC for this withdrawal right now"
+    },
+    {
+      "code": 6031,
+      "name": "vaultOpen",
+      "msg": "The vault is open: the treasury's USDC belongs to its shareholders"
     }
   ],
   "types": [
@@ -3306,6 +5005,214 @@ export type Strike = {
           {
             "name": "treasuryBump",
             "type": "u8"
+          }
+        ]
+      }
+    },
+    {
+      "name": "levelRound",
+      "docs": [
+        "A round at a price level someone picked, at `[\"level\", feed_id, end_ts_le, offset_bps_le]`.",
+        "YES (Up) pays if the close is above `strike_price`; NO (Down) pays at or below it. Anyone can open",
+        "one for an hour boundary up to a day ahead; the level is the spot at opening times `1 + offset`."
+      ],
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "feedId",
+            "type": {
+              "array": [
+                "u8",
+                32
+              ]
+            }
+          },
+          {
+            "name": "openedAt",
+            "type": "i64"
+          },
+          {
+            "name": "endTs",
+            "type": "i64"
+          },
+          {
+            "name": "offsetBps",
+            "docs": [
+              "Level relative to the spot at opening, in basis points (a multiple of `LEVEL_STEP_BPS`)."
+            ],
+            "type": "i16"
+          },
+          {
+            "name": "pmMarket",
+            "docs": [
+              "The pm-AMM market this round trades on. Its authority is the treasury PDA."
+            ],
+            "type": "pubkey"
+          },
+          {
+            "name": "marketId",
+            "type": "u64"
+          },
+          {
+            "name": "strikePrice",
+            "docs": [
+              "The level: spot at opening times `1 + offset`."
+            ],
+            "type": "i64"
+          },
+          {
+            "name": "strikeExpo",
+            "type": "i32"
+          },
+          {
+            "name": "strikePublishTime",
+            "docs": [
+              "Publish time of the spot price the level was taken from."
+            ],
+            "type": "i64"
+          },
+          {
+            "name": "settlePrice",
+            "type": "i64"
+          },
+          {
+            "name": "settleExpo",
+            "type": "i32"
+          },
+          {
+            "name": "settlePublishTime",
+            "type": "i64"
+          },
+          {
+            "name": "outcome",
+            "type": "u8"
+          },
+          {
+            "name": "status",
+            "type": "u8"
+          },
+          {
+            "name": "opener",
+            "docs": [
+              "Who opened it (and repaid the treasury's rent)."
+            ],
+            "type": "pubkey"
+          },
+          {
+            "name": "bump",
+            "type": "u8"
+          }
+        ]
+      }
+    },
+    {
+      "name": "levelRoundOpened",
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "feedId",
+            "type": {
+              "array": [
+                "u8",
+                32
+              ]
+            }
+          },
+          {
+            "name": "endTs",
+            "type": "i64"
+          },
+          {
+            "name": "offsetBps",
+            "type": "i16"
+          },
+          {
+            "name": "pmMarket",
+            "type": "pubkey"
+          },
+          {
+            "name": "strikePrice",
+            "type": "i64"
+          },
+          {
+            "name": "strikeExpo",
+            "type": "i32"
+          },
+          {
+            "name": "openBps",
+            "type": "u16"
+          },
+          {
+            "name": "opener",
+            "type": "pubkey"
+          }
+        ]
+      }
+    },
+    {
+      "name": "levelRoundRecycled",
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "feedId",
+            "type": {
+              "array": [
+                "u8",
+                32
+              ]
+            }
+          },
+          {
+            "name": "endTs",
+            "type": "i64"
+          },
+          {
+            "name": "offsetBps",
+            "type": "i16"
+          },
+          {
+            "name": "returnedUsdc",
+            "type": "u64"
+          }
+        ]
+      }
+    },
+    {
+      "name": "levelRoundSettled",
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "feedId",
+            "type": {
+              "array": [
+                "u8",
+                32
+              ]
+            }
+          },
+          {
+            "name": "endTs",
+            "type": "i64"
+          },
+          {
+            "name": "offsetBps",
+            "type": "i16"
+          },
+          {
+            "name": "outcome",
+            "type": "u8"
+          },
+          {
+            "name": "settlePrice",
+            "type": "i64"
+          },
+          {
+            "name": "settleExpo",
+            "type": "i32"
           }
         ]
       }
@@ -3746,6 +5653,95 @@ export type Strike = {
       }
     },
     {
+      "name": "vault",
+      "docs": [
+        "The house vault, at `[\"vault\"]`. Anyone can deposit USDC into the treasury for shares and become",
+        "part of the house that seeds every round and earns its 1% of every trade.",
+        "",
+        "Net asset value is the treasury's USDC plus the seed it has deployed into rounds still running,",
+        "counted at cost. A round's profit or loss reaches the value when the round is recycled."
+      ],
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "shareMint",
+            "type": "pubkey"
+          },
+          {
+            "name": "deployed",
+            "docs": [
+              "Seed USDC in rounds opened since `start_ts` and not yet recycled, raw 6-dp units."
+            ],
+            "type": "u64"
+          },
+          {
+            "name": "startTs",
+            "docs": [
+              "When the vault opened. Rounds opened before it were never counted in `deployed`."
+            ],
+            "type": "i64"
+          },
+          {
+            "name": "bump",
+            "type": "u8"
+          },
+          {
+            "name": "mintBump",
+            "type": "u8"
+          }
+        ]
+      }
+    },
+    {
+      "name": "vaultDeposited",
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "user",
+            "type": "pubkey"
+          },
+          {
+            "name": "usdc",
+            "type": "u64"
+          },
+          {
+            "name": "shares",
+            "type": "u64"
+          },
+          {
+            "name": "nav",
+            "type": "u64"
+          }
+        ]
+      }
+    },
+    {
+      "name": "vaultWithdrawn",
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "user",
+            "type": "pubkey"
+          },
+          {
+            "name": "usdc",
+            "type": "u64"
+          },
+          {
+            "name": "shares",
+            "type": "u64"
+          },
+          {
+            "name": "nav",
+            "type": "u64"
+          }
+        ]
+      }
+    },
+    {
       "name": "verificationLevel",
       "docs": [
         "Pyth price updates are bridged to all blockchains via Wormhole.",
@@ -3830,6 +5826,55 @@ export type Strike = {
       "value": "1"
     },
     {
+      "name": "levelBpsMax",
+      "type": "u16",
+      "value": "9500"
+    },
+    {
+      "name": "levelBpsMin",
+      "docs": [
+        "A level round must open at its fair price, never a clamped one (that would hand the seed to the",
+        "first trader), so the fair price must sit inside this band. Opens near its edges measured about",
+        "930K compute units in tests, under the 1.4M limit."
+      ],
+      "type": "u16",
+      "value": "500"
+    },
+    {
+      "name": "levelMaxOffsetBps",
+      "type": "i16",
+      "value": "2000"
+    },
+    {
+      "name": "levelMaxSecs",
+      "docs": [
+        "Furthest end a level round may have: one day ahead."
+      ],
+      "type": "i64",
+      "value": "86400"
+    },
+    {
+      "name": "levelReserveSeeds",
+      "docs": [
+        "Level opens leave the treasury this many seeds, so user-opened rounds never starve the keeper's."
+      ],
+      "type": "u64",
+      "value": "12"
+    },
+    {
+      "name": "levelSeed",
+      "type": "bytes",
+      "value": "[108, 101, 118, 101, 108]"
+    },
+    {
+      "name": "levelStepBps",
+      "docs": [
+        "Level rounds sit on a 0.25% grid around the spot at opening."
+      ],
+      "type": "i16",
+      "value": "25"
+    },
+    {
       "name": "maxOpenDelaySecs",
       "docs": [
         "Latest a round may open after `t0`. The strike is the `t0` price but the pm-AMM is seeded at 50%,",
@@ -3860,6 +5905,16 @@ export type Strike = {
       "name": "treasurySeed",
       "type": "bytes",
       "value": "[116, 114, 101, 97, 115, 117, 114, 121]"
+    },
+    {
+      "name": "vaultSeed",
+      "type": "bytes",
+      "value": "[118, 97, 117, 108, 116]"
+    },
+    {
+      "name": "vaultSharesSeed",
+      "type": "bytes",
+      "value": "[118, 97, 117, 108, 116, 95, 115, 104, 97, 114, 101, 115]"
     },
     {
       "name": "volBandBps",

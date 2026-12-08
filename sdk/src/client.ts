@@ -19,8 +19,8 @@ import idl from "./idl/strike.json" with { type: "json" };
 import type { Strike } from "./idl/strike.js";
 import { encodeSymbol } from "./bytes.js";
 import { DEFAULT_ROUND_SECS, METAPLEX_PROGRAM_ID, OUTCOME, PM_AMM_DAO, PM_AMM_PROGRAM_ID, SHORT_ROUND_SECS, STRIKE_PROGRAM_ID } from "./constants.js";
-import { marketIdFor } from "./marketId.js";
-import { assetPda, ata, configPda, parlayAuthPda, parlayPda, pmAccounts, roundPda, shortSeriesPda, treasuryPda, volSeriesPda } from "./pdas.js";
+import { levelMarketIdFor, marketIdFor } from "./marketId.js";
+import { assetPda, ata, configPda, levelRoundPda, parlayAuthPda, parlayPda, pmAccounts, roundPda, shareMintPda, shortSeriesPda, treasuryPda, vaultPda, volSeriesPda } from "./pdas.js";
 
 // Node loads Anchor's CJS build (exports under `default`); bundlers load its ESM build (named only).
 const anchor = (Reflect.get(anchorNs, "default") ?? anchorNs) as typeof anchorNs;
@@ -44,6 +44,8 @@ export function readOnlyWallet(): WalletLike {
 export type ConfigAccount = Awaited<ReturnType<ProgramT<Strike>["account"]["config"]["fetch"]>>;
 export type AssetAccount = Awaited<ReturnType<ProgramT<Strike>["account"]["asset"]["fetch"]>>;
 export type RoundAccount = Awaited<ReturnType<ProgramT<Strike>["account"]["round"]["fetch"]>>;
+export type LevelRoundAccount = Awaited<ReturnType<ProgramT<Strike>["account"]["levelRound"]["fetch"]>>;
+export type VaultAccount = Awaited<ReturnType<ProgramT<Strike>["account"]["vault"]["fetch"]>>;
 export type ParlayAccount = Awaited<ReturnType<ProgramT<Strike>["account"]["parlay"]["fetch"]>>;
 export interface ParlayLeg {
   feedId: Uint8Array;
@@ -183,6 +185,7 @@ export class StrikeClient {
         treasuryUsdc: ata(this.treasury, collateralMint),
         destination,
         tokenProgram: TOKEN_PROGRAM_ID,
+        vault: vaultPda(this.programId),
       })
       .instruction();
   }
@@ -227,6 +230,7 @@ export class StrikeClient {
         tokenProgram: TOKEN_PROGRAM_ID,
         systemProgram: SystemProgram.programId,
         rent: SYSVAR_RENT_PUBKEY,
+        vault: vaultPda(this.programId),
       })
       .instruction();
   }
@@ -282,6 +286,7 @@ export class StrikeClient {
         lpPosition: pm.lpPosition,
         pmAmmProgram: PM_AMM_PROGRAM_ID,
         tokenProgram: TOKEN_PROGRAM_ID,
+        vault: vaultPda(this.programId),
       })
       .instruction();
     return [
@@ -289,6 +294,161 @@ export class StrikeClient {
       createAssociatedTokenAccountIdempotentInstruction(payer, treasuryNo, this.treasury, pm.noMint),
       recycle,
     ] as TransactionInstruction[];
+  }
+
+  // ---------- level rounds ----------
+
+  fetchLevelRounds(): Promise<{ publicKey: PublicKey; account: LevelRoundAccount }[]> {
+    return this.program.account.levelRound.all();
+  }
+
+  fetchLevelRound(feedId: Uint8Array, endTs: number, offsetBps: number): Promise<LevelRoundAccount | null> {
+    return this.program.account.levelRound.fetchNullable(levelRoundPda(feedId, endTs, offsetBps, this.programId));
+  }
+
+  /**
+   * Anyone can open a level round: will the price close above spot * (1 + offset) at `endTs`?
+   * `spotUpdate` is a fully verified Pyth update of the feed no older than 30 s. Check the level with
+   * `levelRoundProblem` first; retry with another `salt` if its market id is taken.
+   */
+  async openLevelRoundIx(
+    payer: PublicKey,
+    feedId: Uint8Array,
+    endTs: number,
+    offsetBps: number,
+    spotUpdate: PublicKey,
+    collateralMint: PublicKey,
+    salt: bigint,
+  ) {
+    const pm = pmAccounts(levelMarketIdFor(feedId, endTs, offsetBps, salt), this.programId);
+    return this.program.methods
+      .openLevelRound(new BN(endTs), offsetBps, new BN(salt.toString()))
+      .accountsStrict({
+        payer,
+        config: this.config,
+        asset: assetPda(feedId, this.programId),
+        levelRound: levelRoundPda(feedId, endTs, offsetBps, this.programId),
+        spotUpdate,
+        treasury: this.treasury,
+        treasuryUsdc: ata(this.treasury, collateralMint),
+        collateralMint,
+        pmMarket: pm.market,
+        yesMint: pm.yesMint,
+        noMint: pm.noMint,
+        pmVault: pm.vault,
+        yesMetadata: pm.yesMetadata,
+        noMetadata: pm.noMetadata,
+        lpPosition: pm.lpPosition,
+        pmAmmProgram: PM_AMM_PROGRAM_ID,
+        tokenMetadataProgram: METAPLEX_PROGRAM_ID,
+        tokenProgram: TOKEN_PROGRAM_ID,
+        systemProgram: SystemProgram.programId,
+        rent: SYSVAR_RENT_PUBKEY,
+        vault: vaultPda(this.programId),
+      })
+      .instruction();
+  }
+
+  private async pmOfLevel(feedId: Uint8Array, endTs: number, offsetBps: number) {
+    const round = await this.fetchLevelRound(feedId, endTs, offsetBps);
+    if (!round) throw new Error(`No level round at ${endTs} ${offsetBps}`);
+    return pmAccounts(BigInt(round.marketId.toString()), this.programId);
+  }
+
+  async settleLevelRoundIx(feedId: Uint8Array, endTs: number, offsetBps: number, priceUpdate: PublicKey) {
+    const pm = await this.pmOfLevel(feedId, endTs, offsetBps);
+    return this.program.methods
+      .settleLevelRound()
+      .accountsStrict({
+        config: this.config,
+        levelRound: levelRoundPda(feedId, endTs, offsetBps, this.programId),
+        priceUpdate,
+        treasury: this.treasury,
+        pmMarket: pm.market,
+        pmAmmProgram: PM_AMM_PROGRAM_ID,
+      })
+      .instruction();
+  }
+
+  async recycleLevelRoundIxs(payer: PublicKey, feedId: Uint8Array, endTs: number, offsetBps: number, collateralMint: PublicKey) {
+    const pm = await this.pmOfLevel(feedId, endTs, offsetBps);
+    const treasuryYes = ata(this.treasury, pm.yesMint);
+    const treasuryNo = ata(this.treasury, pm.noMint);
+    const recycle = await this.program.methods
+      .recycleLevelRound()
+      .accountsStrict({
+        config: this.config,
+        levelRound: levelRoundPda(feedId, endTs, offsetBps, this.programId),
+        treasury: this.treasury,
+        treasuryUsdc: ata(this.treasury, collateralMint),
+        treasuryYes,
+        treasuryNo,
+        pmMarket: pm.market,
+        collateralMint,
+        yesMint: pm.yesMint,
+        noMint: pm.noMint,
+        pmVault: pm.vault,
+        lpPosition: pm.lpPosition,
+        pmAmmProgram: PM_AMM_PROGRAM_ID,
+        tokenProgram: TOKEN_PROGRAM_ID,
+        vault: vaultPda(this.programId),
+      })
+      .instruction();
+    return [
+      createAssociatedTokenAccountIdempotentInstruction(payer, treasuryYes, this.treasury, pm.yesMint),
+      createAssociatedTokenAccountIdempotentInstruction(payer, treasuryNo, this.treasury, pm.noMint),
+      recycle,
+    ] as TransactionInstruction[];
+  }
+
+  // ---------- house vault ----------
+
+  fetchVault(): Promise<VaultAccount | null> {
+    return this.program.account.vault.fetchNullable(vaultPda(this.programId));
+  }
+
+  /** Admin, once: opens the vault and gives the admin a share per raw USDC in the treasury. */
+  async initVaultIx(admin: PublicKey, collateralMint: PublicKey) {
+    const shareMint = shareMintPda(this.programId);
+    return this.program.methods
+      .initVault()
+      .accountsStrict({
+        admin,
+        config: this.config,
+        vault: vaultPda(this.programId),
+        shareMint,
+        treasury: this.treasury,
+        treasuryUsdc: ata(this.treasury, collateralMint),
+        collateralMint,
+        adminShares: ata(admin, shareMint),
+        tokenProgram: TOKEN_PROGRAM_ID,
+        associatedTokenProgram: ASSOCIATED_TOKEN_PROGRAM_ID,
+        systemProgram: SystemProgram.programId,
+      })
+      .instruction();
+  }
+
+  /** Deposit `amount` raw USDC for shares, or (deposit = false) burn `amount` shares for USDC. */
+  async vaultIxs(user: PublicKey, collateralMint: PublicKey, amount: bigint, deposit: boolean) {
+    const shareMint = shareMintPda(this.programId);
+    const userShares = ata(user, shareMint);
+    const accounts = {
+      user,
+      config: this.config,
+      vault: vaultPda(this.programId),
+      shareMint,
+      treasury: this.treasury,
+      treasuryUsdc: ata(this.treasury, collateralMint),
+      collateralMint,
+      userUsdc: ata(user, collateralMint),
+      userShares,
+      tokenProgram: TOKEN_PROGRAM_ID,
+    };
+    const bn = new BN(amount.toString());
+    const ix = await (deposit ? this.program.methods.vaultDeposit(bn) : this.program.methods.vaultWithdraw(bn))
+      .accountsStrict(accounts)
+      .instruction();
+    return [createAssociatedTokenAccountIdempotentInstruction(user, userShares, user, shareMint), ix] as TransactionInstruction[];
   }
 
   // ---------- parlays ----------

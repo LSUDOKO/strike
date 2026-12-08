@@ -34,6 +34,14 @@ export const parlayPda = (owner: PublicKey, nonce: bigint, programId = STRIKE_PR
 };
 export const parlayAuthPda = (parlay: PublicKey, programId = STRIKE_PROGRAM_ID) =>
   find([enc("parlay_auth"), parlay.toBytes()], programId);
+/** A level round: ["level", feed_id, end_ts LE, offset_bps LE i16]. */
+export const levelRoundPda = (feedId: Uint8Array, endTs: number, offsetBps: number, programId = STRIKE_PROGRAM_ID) => {
+  const off = new Uint8Array(2);
+  new DataView(off.buffer).setInt16(0, offsetBps, true);
+  return find([enc("level"), feedId, i64le(endTs), off], programId);
+};
+export const vaultPda = (programId = STRIKE_PROGRAM_ID) => find([enc("vault")], programId);
+export const shareMintPda = (programId = STRIKE_PROGRAM_ID) => find([enc("vault_shares")], programId);
 export const volSeriesPda = (feedId: Uint8Array, programId = STRIKE_PROGRAM_ID) => find([enc("vol"), feedId], programId);
 export const shortSeriesPda = (feedId: Uint8Array, programId = STRIKE_PROGRAM_ID) =>
   find([enc("short"), feedId], programId);

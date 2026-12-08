@@ -32,6 +32,14 @@ export const SHORT_ROUND_SECS = 900;
 export const KIND = { direction: 0, volatility: 1 } as const;
 export type RoundKind = (typeof KIND)[keyof typeof KIND];
 export const VOL_BAND_BPS = 40;
+/** Level rounds: a 0.25% grid, within 20% of spot, ending on an hour up to a day ahead, opening at a fair price in 5%-95%. */
+export const LEVEL_STEP_BPS = 25;
+export const LEVEL_MAX_OFFSET_BPS = 2000;
+export const LEVEL_MAX_SECS = 86_400;
+export const LEVEL_BPS_MIN = 500;
+export const LEVEL_BPS_MAX = 9500;
+/** Hourly volatility the program prices fresh pools with (0.6%), as in `OPEN_VOL_PPM`. */
+export const OPEN_VOL = 0.006;
 /** Parlay limits and states (programs/strike/src/instructions/parlay.rs). */
 export const MAX_PARLAY_STAKE = 10_000_000n;
 export const PARLAY_STATUS = ["live", "won", "lost", "cashed out"] as const;
