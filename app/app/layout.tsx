@@ -4,6 +4,7 @@ import { Archivo, Instrument_Serif } from "next/font/google";
 import { Header } from "@/components/header";
 import { Providers } from "@/components/providers";
 import { Footer } from "@/components/footer";
+import { Frame } from "@/components/frame";
 import { MotionProvider } from "@/components/motion";
 import "./globals.css";
 
@@ -24,9 +25,11 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
       <body className="min-h-dvh">
         <Providers>
           <MotionProvider>
-            <Header />
-            <main className="mx-auto max-w-6xl px-5 pb-20 sm:px-8">{children}</main>
-            <Footer />
+            <Frame>
+              <Header />
+              <main className="mx-auto max-w-6xl px-5 pb-20 sm:px-8">{children}</main>
+              <Footer />
+            </Frame>
           </MotionProvider>
         </Providers>
         <Analytics />
