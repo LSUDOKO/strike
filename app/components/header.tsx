@@ -2,16 +2,17 @@
 import dynamic from "next/dynamic";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import { Mark } from "./logo";
 
 const WalletMultiButton = dynamic(
   () => import("@solana/wallet-adapter-react-ui").then((m) => m.WalletMultiButton),
-  { ssr: false, loading: () => <div className="h-10 w-36 rounded-full bg-ink/10" /> },
+  { ssr: false, loading: () => <div className="h-[46px] w-40 rounded-full bg-ink/10" /> },
 );
 
 const NAV = [
   { href: "/", label: "Trade" },
-  { href: "/portfolio", label: "Your positions" },
-  { href: "/rounds", label: "Settled rounds" },
+  { href: "/portfolio", label: "Positions" },
+  { href: "/rounds", label: "Rounds" },
   { href: "/stats", label: "Leaderboard" },
   { href: "/vault", label: "Be the house" },
 ];
@@ -19,24 +20,32 @@ const NAV = [
 export function Header() {
   const path = usePathname();
   return (
-    <header className="mx-auto flex max-w-6xl flex-wrap items-center gap-x-8 gap-y-3 px-5 py-5 sm:px-8">
-      <Link href="/" className="wide text-2xl font-black tracking-tight">
-        Strike
-      </Link>
-      <nav className="order-3 flex w-full gap-6 text-sm sm:order-none sm:w-auto">
+    <header className="sticky top-0 z-40 mx-auto flex max-w-6xl flex-wrap items-center gap-3 px-5 py-4 sm:px-8">
+      <nav
+        aria-label="Main"
+        className="order-2 flex w-full items-center gap-1 overflow-x-auto rounded-full bg-card/85 py-1.5 pr-2 pl-3 backdrop-blur-md [scrollbar-width:none] sm:order-none sm:w-auto"
+      >
+        <Link href="/" aria-label="Strike, home" className="mr-2 hidden shrink-0 items-center gap-1.5 py-1 sm:flex">
+          <Mark className="h-7 w-7" />
+          <span className="serif text-[22px] leading-none">Strike</span>
+        </Link>
         {NAV.map((n) => (
           <Link
             key={n.href}
             href={n.href}
             aria-current={path === n.href ? "page" : undefined}
-            className="py-1 text-muted hover:text-ink aria-[current=page]:font-semibold aria-[current=page]:text-ink"
+            className="shrink-0 rounded-full px-3 py-1.5 text-[15px] text-ink/80 transition-colors hover:bg-ink/5 hover:text-ink aria-[current=page]:bg-paper aria-[current=page]:text-ink"
           >
             {n.label}
           </Link>
         ))}
       </nav>
-      <div className="ml-auto flex items-center gap-4">
-        <span className="hidden text-sm text-muted sm:inline">Devnet</span>
+      <Link href="/" aria-label="Strike, home" className="flex items-center gap-1.5 rounded-full bg-card/85 py-2 pr-4 pl-3 backdrop-blur-md sm:hidden">
+        <Mark className="h-7 w-7" />
+        <span className="serif text-[22px] leading-none">Strike</span>
+      </Link>
+      <div className="ml-auto flex items-center gap-2">
+        <span className="hidden rounded-full bg-card/85 px-3 py-1.5 text-xs font-semibold text-muted backdrop-blur-md sm:inline">Devnet</span>
         <WalletMultiButton />
       </div>
     </header>

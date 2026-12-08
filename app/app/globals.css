@@ -1,30 +1,58 @@
 @import "tailwindcss";
 
 @theme {
-  --color-paper: #f2f4f7;
-  --color-card: #fbfcfd;
-  --color-ink: #1b2333;
-  --color-muted: #5b6475;
-  --color-line: #d6dbe3;
-  --color-up: #0f7b5f;
-  --color-down: #c2412d;
-  --color-strike: #3d5afe;
+  --color-paper: #ffffff;
+  --color-card: #f4f4f6;
+  --color-ink: #0e0f14;
+  --color-muted: #646875;
+  --color-line: #e4e4ea;
+  --color-up: #0b8a5f;
+  --color-down: #d23a2a;
+  --color-strike: #0b70c0;
+  --color-sky: #0b76c9;
+  --color-pink: #e544bd;
+  --color-lilac: #8f72ea;
   --font-sans: var(--font-archivo), system-ui, sans-serif;
+  --font-serif: var(--font-serif-display), Georgia, serif;
 }
 
 body {
+  overflow-x: clip;
   background: var(--color-paper);
   color: var(--color-ink);
   font-variant-numeric: tabular-nums;
   -webkit-font-smoothing: antialiased;
 }
 
-/* Archivo's width axis carries the type personality: wide for figures, normal for reading. */
+/* Headings are tight grotesk; the italic serif is kept for the few display lines. */
 .wide {
-  font-stretch: 125%;
+  letter-spacing: -0.03em;
 }
 .semiwide {
-  font-stretch: 112%;
+  letter-spacing: -0.02em;
+}
+.serif {
+  font-family: var(--font-serif);
+  font-style: italic;
+  font-weight: 400;
+  letter-spacing: -0.01em;
+}
+
+/* Pixel art is drawn at its native grid; never smooth it. */
+.pixel {
+  image-rendering: pixelated;
+}
+
+/* The globe turns through 24 drawn frames laid side by side. */
+@keyframes globe-turn {
+  to {
+    background-position-x: 100%;
+  }
+}
+.globe {
+  background: url("/art/globe-strip.png") 0 0 / 2400% 100% no-repeat;
+  image-rendering: pixelated;
+  animation: globe-turn 4s steps(23) infinite;
 }
 
 :focus-visible {
@@ -37,10 +65,10 @@ body {
   background: var(--color-ink);
   font-family: inherit;
   font-weight: 600;
-  height: 40px;
+  height: 46px;
   border-radius: 999px;
-  padding: 0 18px;
-  font-size: 14px;
+  padding: 0 22px;
+  font-size: 15px;
 }
 .wallet-adapter-modal-wrapper {
   font-family: inherit;
@@ -51,4 +79,14 @@ body {
     transition: none !important;
     animation: none !important;
   }
+}
+
+/* A postage stamp: a field of punched holes, covered except at the edge by the stamp face. */
+.stamp {
+  background: radial-gradient(circle at center, transparent 4.5px, #ececf0 5px) -9px -9px / 18px 18px;
+  filter: drop-shadow(0 12px 28px rgba(14, 15, 20, 0.1));
+}
+
+html {
+  scroll-behavior: smooth;
 }

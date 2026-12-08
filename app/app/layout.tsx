@@ -1,11 +1,14 @@
 import type { Metadata } from "next";
 import { Analytics } from "@vercel/analytics/next";
-import { Archivo } from "next/font/google";
+import { Archivo, Instrument_Serif } from "next/font/google";
 import { Header } from "@/components/header";
 import { Providers } from "@/components/providers";
+import { Footer } from "@/components/footer";
+import { MotionProvider } from "@/components/motion";
 import "./globals.css";
 
-const archivo = Archivo({ subsets: ["latin"], axes: ["wdth"], variable: "--font-archivo" });
+const archivo = Archivo({ subsets: ["latin"], variable: "--font-archivo" });
+const serif = Instrument_Serif({ subsets: ["latin"], weight: "400", style: ["normal", "italic"], variable: "--font-serif-display" });
 
 export const metadata: Metadata = {
   // Absolute URLs for link previews; Vercel sets the production host.
@@ -17,11 +20,14 @@ export const metadata: Metadata = {
 
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
   return (
-    <html lang="en" className={archivo.variable}>
+    <html lang="en" className={`${archivo.variable} ${serif.variable}`}>
       <body className="min-h-dvh">
         <Providers>
-          <Header />
-          <main className="mx-auto max-w-6xl px-5 pb-20 sm:px-8">{children}</main>
+          <MotionProvider>
+            <Header />
+            <main className="mx-auto max-w-6xl px-5 pb-20 sm:px-8">{children}</main>
+            <Footer />
+          </MotionProvider>
         </Providers>
         <Analytics />
       </body>
