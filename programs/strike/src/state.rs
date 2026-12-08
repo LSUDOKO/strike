@@ -103,3 +103,20 @@ pub struct LevelRound {
     pub opener: Pubkey,
     pub bump: u8,
 }
+
+/// The house vault, at `["vault"]`. Anyone can deposit USDC into the treasury for shares and become
+/// part of the house that seeds every round and earns its 1% of every trade.
+///
+/// Net asset value is the treasury's USDC plus the seed it has deployed into rounds still running,
+/// counted at cost. A round's profit or loss reaches the value when the round is recycled.
+#[account]
+#[derive(InitSpace)]
+pub struct Vault {
+    pub share_mint: Pubkey,
+    /// Seed USDC in rounds opened since `start_ts` and not yet recycled, raw 6-dp units.
+    pub deployed: u64,
+    /// When the vault opened. Rounds opened before it were never counted in `deployed`.
+    pub start_ts: i64,
+    pub bump: u8,
+    pub mint_bump: u8,
+}

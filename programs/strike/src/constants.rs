@@ -93,3 +93,8 @@ pub const LEVEL_BPS_MAX: u16 = 9_500;
 /// Level opens leave the treasury this many seeds, so user-opened rounds never starve the keeper's.
 #[constant]
 pub const LEVEL_RESERVE_SEEDS: u64 = 12;
+
+#[constant]
+pub const VAULT_SEED: &[u8] = b"vault";
+#[constant]
+pub const VAULT_SHARES_SEED: &[u8] = b"vault_shares";

@@ -60,4 +60,10 @@ pub enum StrikeError {
     LevelOutOfBand,
     #[msg("The treasury must keep a reserve for the regular rounds")]
     TreasuryReserve,
+    #[msg("Amount must be greater than zero and buy at least one share or one raw USDC unit")]
+    VaultAmount,
+    #[msg("The treasury does not hold enough idle USDC for this withdrawal right now")]
+    VaultIlliquid,
+    #[msg("The vault is open: the treasury's USDC belongs to its shareholders")]
+    VaultOpen,
 }

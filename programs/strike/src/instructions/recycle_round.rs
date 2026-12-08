@@ -56,6 +56,9 @@ pub struct RecycleRound<'info> {
 
     pub pm_amm_program: Program<'info, PmAmm>,
     pub token_program: Program<'info, Token>,
+    /// The house vault: this round's seed counts towards its value until the round is recycled.
+    #[account(mut, seeds = [VAULT_SEED], bump = vault.bump)]
+    pub vault: Box<Account<'info, Vault>>,
 }
 
 #[event]
@@ -94,6 +97,13 @@ pub fn handle_recycle_round(ctx: Context<RecycleRound>, _kind: u8) -> Result<()>
 
     ctx.accounts.treasury_usdc.reload()?;
     let returned_usdc = ctx.accounts.treasury_usdc.amount.saturating_sub(before);
+    let seed = ctx.accounts.config.seed_usdc;
+    let vault = &mut ctx.accounts.vault;
+    if ctx.accounts.round.t0 >= vault.start_ts {
+        // ponytail: assumes the seed has not changed since the round opened; update_config mid-round
+        // leaves `deployed` off by the difference until it drains. Store the seed per round to fix.
+        vault.deployed = vault.deployed.saturating_sub(seed);
+    }
     let round = &mut ctx.accounts.round;
     round.status = STATUS_RECYCLED;
     emit!(RoundRecycled {

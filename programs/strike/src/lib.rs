@@ -113,6 +113,18 @@ pub mod strike {
         instructions::level_round::handle_recycle_level_round(ctx)
     }
 
+    pub fn init_vault(ctx: Context<InitVault>) -> Result<()> {
+        instructions::vault::handle_init_vault(ctx)
+    }
+
+    pub fn vault_deposit(ctx: Context<VaultFlow>, amount: u64) -> Result<()> {
+        instructions::vault::handle_vault_deposit(ctx, amount)
+    }
+
+    pub fn vault_withdraw(ctx: Context<VaultFlow>, shares: u64) -> Result<()> {
+        instructions::vault::handle_vault_withdraw(ctx, shares)
+    }
+
     pub fn withdraw_treasury(ctx: Context<WithdrawTreasury>, amount: u64) -> Result<()> {
         instructions::withdraw_treasury::handle_withdraw_treasury(ctx, amount)
     }

@@ -85,6 +85,9 @@ pub struct OpenRound<'info> {
     pub token_program: Program<'info, Token>,
     pub system_program: Program<'info, System>,
     pub rent: Sysvar<'info, Rent>,
+    /// The house vault: this round's seed counts towards its value until the round is recycled.
+    #[account(mut, seeds = [VAULT_SEED], bump = vault.bump)]
+    pub vault: Box<Account<'info, Vault>>,
 }
 
 #[event]
@@ -202,6 +205,15 @@ pub fn handle_open_round(
         ),
         config.seed_usdc,
     )?;
+
+    // Rounds that started before the vault opened are left out of its value on both ends.
+    let vault = &mut ctx.accounts.vault;
+    if t0 >= vault.start_ts {
+        vault.deployed = vault
+            .deployed
+            .checked_add(config.seed_usdc)
+            .ok_or(StrikeError::PriceOverflow)?;
+    }
 
     let feed_id = asset.feed_id;
     ctx.accounts.round.set_inner(Round {

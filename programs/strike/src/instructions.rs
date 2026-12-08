@@ -8,6 +8,7 @@ pub mod set_asset_active;
 pub mod settle_round;
 pub mod short_rounds;
 pub mod update_config;
+pub mod vault;
 pub mod withdraw_treasury;
 
 pub use add_asset::*;
@@ -20,4 +21,5 @@ pub use set_asset_active::*;
 pub use settle_round::*;
 pub use short_rounds::*;
 pub use update_config::*;
+pub use vault::*;
 pub use withdraw_treasury::*;

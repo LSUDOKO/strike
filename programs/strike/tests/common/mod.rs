@@ -36,6 +36,14 @@ pub fn treasury_pda() -> Pubkey {
     Pubkey::find_program_address(&[strike::TREASURY_SEED], &strike::id()).0
 }
 
+pub fn vault_pda() -> Pubkey {
+    Pubkey::find_program_address(&[strike::VAULT_SEED], &strike::id()).0
+}
+
+pub fn share_mint_pda() -> Pubkey {
+    Pubkey::find_program_address(&[strike::VAULT_SHARES_SEED], &strike::id()).0
+}
+
 pub fn asset_pda(feed_id: &[u8; 32]) -> Pubkey {
     Pubkey::find_program_address(&[strike::ASSET_SEED, feed_id], &strike::id()).0
 }
@@ -219,6 +227,7 @@ impl Harness {
                 treasury_usdc: self.treasury_usdc,
                 destination: *destination,
                 token_program: anchor_spl::token::ID,
+                vault: vault_pda(),
             }
             .to_account_metas(None),
         )
@@ -364,12 +373,66 @@ impl Harness {
         address
     }
 
-    /// Config initialised and SOL added as an active asset.
+    /// Config initialised, the vault opened and SOL added as an active asset.
     pub fn with_sol_asset(&mut self) {
         self.init_config();
         let admin = self.admin.insecure_clone();
         let ix = self.add_asset_ix(&admin.pubkey(), SOL_FEED, "SOL");
         self.send(&[ix], &[&admin]).unwrap();
+        let ix = self.init_vault_ix(&admin.pubkey());
+        self.send(&[ix], &[&admin]).unwrap();
+    }
+
+    pub fn init_vault_ix(&self, admin: &Pubkey) -> Instruction {
+        Instruction::new_with_bytes(
+            strike::id(),
+            &strike::instruction::InitVault {}.data(),
+            strike::accounts::InitVault {
+                admin: *admin,
+                config: self.config,
+                vault: vault_pda(),
+                share_mint: share_mint_pda(),
+                treasury: self.treasury,
+                treasury_usdc: self.treasury_usdc,
+                collateral_mint: self.usdc_mint,
+                admin_shares: get_associated_token_address(admin, &share_mint_pda()),
+                token_program: anchor_spl::token::ID,
+                associated_token_program: associated_token::ID,
+                system_program: system_program::ID,
+            }
+            .to_account_metas(None),
+        )
+    }
+
+    /// `vault_deposit` (deposit = true, `amount` USDC) or `vault_withdraw` (`amount` shares) by `user`,
+    /// creating their share account first.
+    pub fn vault_ixs(&self, user: &Pubkey, amount: u64, deposit: bool) -> Vec<Instruction> {
+        let accounts = strike::accounts::VaultFlow {
+            user: *user,
+            config: self.config,
+            vault: vault_pda(),
+            share_mint: share_mint_pda(),
+            treasury: self.treasury,
+            treasury_usdc: self.treasury_usdc,
+            collateral_mint: self.usdc_mint,
+            user_usdc: get_associated_token_address(user, &self.usdc_mint),
+            user_shares: get_associated_token_address(user, &share_mint_pda()),
+            token_program: anchor_spl::token::ID,
+        }
+        .to_account_metas(None);
+        let data = if deposit {
+            strike::instruction::VaultDeposit { amount }.data()
+        } else {
+            strike::instruction::VaultWithdraw { shares: amount }.data()
+        };
+        vec![
+            create_ata_idempotent_ix(user, user, &share_mint_pda()),
+            Instruction::new_with_bytes(strike::id(), &data, accounts),
+        ]
+    }
+
+    pub fn vault(&self) -> strike::Vault {
+        self.account(&vault_pda())
     }
 
     pub fn open_round_ix(
@@ -424,6 +487,7 @@ impl Harness {
                 token_program: anchor_spl::token::ID,
                 system_program: system_program::ID,
                 rent: anchor_lang::pubkey!("SysvarRent111111111111111111111111111111111"),
+                vault: vault_pda(),
             }
             .to_account_metas(None),
         )
@@ -595,6 +659,7 @@ impl Harness {
                     lp_position: pm.lp_position,
                     pm_amm_program: PM_AMM_ID,
                     token_program: anchor_spl::token::ID,
+                    vault: vault_pda(),
                 }
                 .to_account_metas(None),
             ),

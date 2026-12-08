@@ -24,9 +24,15 @@ pub struct WithdrawTreasury<'info> {
     pub destination: Account<'info, TokenAccount>,
 
     pub token_program: Program<'info, Token>,
+
+    /// CHECK: must be the vault's address and still empty: once the vault opens, the treasury's
+    /// USDC belongs to its shareholders and leaves only through `vault_withdraw`.
+    #[account(seeds = [VAULT_SEED], bump)]
+    pub vault: UncheckedAccount<'info>,
 }
 
 pub fn handle_withdraw_treasury(ctx: Context<WithdrawTreasury>, amount: u64) -> Result<()> {
+    require!(ctx.accounts.vault.data_is_empty(), StrikeError::VaultOpen);
     let seeds: &[&[u8]] = &[TREASURY_SEED, &[ctx.accounts.config.treasury_bump]];
     token::transfer_checked(
         CpiContext::new_with_signer(

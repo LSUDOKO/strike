@@ -80,6 +80,9 @@ pub struct OpenLevelRound<'info> {
     pub token_program: Program<'info, Token>,
     pub system_program: Program<'info, System>,
     pub rent: Sysvar<'info, Rent>,
+    /// The house vault: this round's seed counts towards its value until the round is recycled.
+    #[account(mut, seeds = [VAULT_SEED], bump = vault.bump)]
+    pub vault: Box<Account<'info, Vault>>,
 }
 
 #[event]
@@ -205,6 +208,15 @@ pub fn handle_open_level_round(
             ),
             spent,
         )?;
+    }
+
+    let seed = config.seed_usdc;
+    let vault = &mut ctx.accounts.vault;
+    if now >= vault.start_ts {
+        vault.deployed = vault
+            .deployed
+            .checked_add(seed)
+            .ok_or(StrikeError::PriceOverflow)?;
     }
 
     let feed_id = asset.feed_id;
@@ -385,6 +397,9 @@ pub struct RecycleLevelRound<'info> {
 
     pub pm_amm_program: Program<'info, PmAmm>,
     pub token_program: Program<'info, Token>,
+    /// The house vault: this round's seed counts towards its value until the round is recycled.
+    #[account(mut, seeds = [VAULT_SEED], bump = vault.bump)]
+    pub vault: Box<Account<'info, Vault>>,
 }
 
 #[event]
@@ -420,6 +435,11 @@ pub fn handle_recycle_level_round(ctx: Context<RecycleLevelRound>) -> Result<()>
     )?;
     ctx.accounts.treasury_usdc.reload()?;
     let returned_usdc = ctx.accounts.treasury_usdc.amount.saturating_sub(before);
+    let seed = ctx.accounts.config.seed_usdc;
+    let vault = &mut ctx.accounts.vault;
+    if ctx.accounts.level_round.opened_at >= vault.start_ts {
+        vault.deployed = vault.deployed.saturating_sub(seed);
+    }
     let round = &mut ctx.accounts.level_round;
     round.status = STATUS_RECYCLED;
     emit!(LevelRoundRecycled {

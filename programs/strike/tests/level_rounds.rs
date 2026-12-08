@@ -82,6 +82,7 @@ fn open_ix(h: &Harness, payer: &Pubkey, spot: Pubkey, end_ts: i64, offset: i16) 
             token_program: anchor_spl::token::ID,
             system_program: system_program::ID,
             rent: anchor_lang::pubkey!("SysvarRent111111111111111111111111111111111"),
+            vault: vault_pda(),
         }
         .to_account_metas(None),
     )
@@ -153,6 +154,7 @@ fn recycle(h: &mut Harness, end_ts: i64, offset: i16) -> litesvm::types::Transac
                 lp_position: pm.lp_position,
                 pm_amm_program: PM_AMM_ID,
                 token_program: anchor_spl::token::ID,
+                vault: vault_pda(),
             }
             .to_account_metas(None),
         ),
@@ -240,13 +242,18 @@ fn level_rounds_need_a_fresh_full_spot() {
 fn level_rounds_leave_the_treasury_a_reserve() {
     let mut h = setup();
     h.with_sol_asset();
-    // Drain the treasury down to just under the reserve.
+    // The admin, who holds every share, withdraws down to just under the reserve.
     let admin = h.admin.insecure_clone();
-    let (_, dest) = h.new_user(0);
+    let ixs = vec![create_ata_idempotent_ix(
+        &admin.pubkey(),
+        &admin.pubkey(),
+        &h.usdc_mint,
+    )];
+    h.send(&ixs, &[&admin]).unwrap();
     let keep = SEED_USDC * (strike::LEVEL_RESERVE_SEEDS + 1) - 1;
     let amount = h.token_balance(&h.treasury_usdc) - keep;
-    let ix = h.withdraw_treasury_ix(&admin.pubkey(), &dest, amount);
-    h.send(&[ix], &[&admin]).unwrap();
+    let ixs = h.vault_ixs(&admin.pubkey(), amount, false);
+    h.send(&ixs, &[&admin]).unwrap();
     assert_err_code(
         open(&mut h, T0 + 600, END, -50).0,
         code(StrikeError::TreasuryReserve),
