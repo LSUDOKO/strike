@@ -74,12 +74,14 @@ round with its pm-AMM market. Every claim below maps to code and a transaction i
 - [On-chain numbers](#on-chain-numbers)
 - [Features in depth](#features-in-depth)
 - [Integrations](#integrations)
+- [Built during this hackathon](#built-during-this-hackathon)
 - [Run it](#run-it)
 - [Devnet deployment](#devnet-deployment)
 - [Security and trust](#security-and-trust)
 - [Performance and limits](#performance-and-limits)
 - [Business](#business)
 - [Documentation](#documentation)
+- [Team](#team)
 
 ## Built for this hackathon
 
@@ -144,7 +146,8 @@ The honest reading: the **supply side** is proven. Strike has run a pm-AMM marke
 every 15 minutes since 6 December, with no one quoting, resolving or cleaning up by hand. The
 **demand side** is early and mostly self-tested: before 9 December, 2 external wallets had traded
 (10 swaps, 16.88 mUSDC); the 8 test wallets since then prove the flow from fresh wallets but are not
-organic users, and the README says so wherever the count appears. The distribution channels are built
+organic users, and the README says so wherever the count appears. No user-feedback quotes have been
+collected yet — there are none to show, so none are invented here. The distribution channels are built
 (every round is a Blink on X, an MCP server lets AI agents trade, a hedge page lets Phoenix perp traders
 offset a position), and the next step is putting them in front of traders.
 
@@ -521,14 +524,16 @@ More detail: [docs/architecture.md](docs/architecture.md) (components, one round
 All read from devnet, not from a database. Live versions: [/stats](https://strike-phi-sooty.vercel.app/stats),
 [/rounds](https://strike-phi-sooty.vercel.app/rounds), [/vault](https://strike-phi-sooty.vercel.app/vault).
 
-<img src="docs/media/charts/outcomes.png" alt="Settled rounds by asset: SOL 33 Up, 42 Down; BTC 9 Up, 7 Down; ETH 7 Up, 9 Down" width="100%" />
+<img src="docs/media/charts/outcomes.png" alt="Chart, 8 Dec 2026 snapshot: settled rounds by asset — SOL 33 Up, 42 Down; BTC 9 Up, 7 Down; ETH 7 Up, 9 Down (live counts in the traction table above supersede this snapshot)" width="100%" />
 
 <table>
 <tr>
 <td width="50%"><img src="docs/media/charts/fees.png" alt="The 2% trade fee: 1% to the pm-AMM protocol, 1% to the Strike treasury" /></td>
-<td width="50%"><img src="docs/media/charts/vault.png" alt="House vault: 971.75 mUSDC, 721.75 idle and 250 seeding rounds, share price 1.0551" /></td>
+<td width="50%"><img src="docs/media/charts/vault.png" alt="House vault chart, 8 Dec 2026 snapshot: 971.75 mUSDC, 721.75 idle and 250 seeding rounds, share price 1.0551" /></td>
 </tr>
 </table>
+
+<sub>Charts are snapshots read on 8 December 2026; the live endpoints above are the current numbers.</sub>
 
 ```mermaid
 %%{init: {'theme':'base','themeVariables':{'primaryColor':'#e544bd','primaryBorderColor':'#c02f9c','primaryTextColor':'#ffffff','lineColor':'#8f72ea','taskBkgColor':'#bba9f7','taskBorderColor':'#8f72ea','activeTaskBkgColor':'#e544bd','activeTaskBorderColor':'#c02f9c','doneTaskBkgColor':'#0b8a5f','doneTaskBorderColor':'#0b8a5f','critBkgColor':'#d23a2a','sectionBkgColor':'#fbf1f9','altSectionBkgColor':'#ece6fd','gridColor':'#e9e2f7','todayLineColor':'#e544bd'}}}%%
@@ -872,6 +877,13 @@ review and its findings are in [SECURITY.md](SECURITY.md).
 | [docs/demo-script.md](docs/demo-script.md) | Three-minute demo walkthrough |
 | [docs/roadmap.md](docs/roadmap.md) | What comes next |
 | [CONTRIBUTING.md](CONTRIBUTING.md) · [CHANGELOG.md](CHANGELOG.md) | How to contribute, version history |
+
+## Team
+
+- **Arpit Singh** — solo builder ([GitHub: LSUDOKO](https://github.com/LSUDOKO)). Designed and built
+  the full stack in this repo during the event window: the Anchor program, TypeScript SDK, keeper,
+  Next.js app, MCP server and tests (verify authorship and history: `git shortlog -sn HEAD`,
+  `git log --reverse --format='%h %ad %an %s' --date=short | head -3`).
 
 ## Credits
 
