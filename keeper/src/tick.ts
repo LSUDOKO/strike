@@ -71,9 +71,13 @@ export async function tick(k: Keeper): Promise<Action[]> {
     }
   }
   const { short: shortFeeds, vol: volFeeds } = k.markers;
-  const [assets, rounds, lamports, usdc] = await Promise.all([
+  const [assets, rounds, levels, lamports, usdc] = await Promise.all([
     k.client.fetchAssets(),
     k.client.fetchRounds(),
+    k.client.fetchLevelRounds().catch((err) => {
+      k.log({ event: "levels_read_failed", error: (err as Error).message });
+      return [];
+    }),
     k.connection.getBalance(k.client.treasury),
     getAccount(k.connection, ata(k.client.treasury, mint)).then((a) => a.amount, () => 0n),
   ]);
@@ -105,6 +109,12 @@ export async function tick(k: Keeper): Promise<Action[]> {
       status: STATUS[r.account.status],
       vol: roundKind(r.publicKey, Uint8Array.from(r.account.feedId), r.account.t0.toNumber(), r.account.endTs.toNumber() - r.account.t0.toNumber()) === 1,
     })),
+    levels: levels.map((l) => ({
+      feedId: bytesToHex(l.account.feedId),
+      endTs: l.account.endTs.toNumber(),
+      offsetBps: l.account.offsetBps,
+      status: STATUS[l.account.status],
+    })),
     now,
     roundSecs: config.roundSecs.toNumber(),
     shortSecs: SHORT_ROUND_SECS,
@@ -114,7 +124,15 @@ export async function tick(k: Keeper): Promise<Action[]> {
   });
 
   const attempt = async (action: Action) => {
-    const base = { action: action.kind, symbol: symbols.get(action.feedId), t0: action.t0, secs: action.secs, ...(action.vol && { vol: true }), ...(action.parlay && { parlay: action.parlay }) };
+    const base = {
+      action: action.kind,
+      symbol: symbols.get(action.feedId),
+      t0: action.t0,
+      secs: action.secs,
+      ...(action.vol && { vol: true }),
+      ...(action.parlay && { parlay: action.parlay }),
+      ...(action.level !== undefined && { level: action.level }),
+    };
     try {
       const signatures = await withRetry(() => run(k, action));
       k.log({ ...base, ok: true, signatures });
@@ -166,12 +184,14 @@ async function send(k: Keeper, action: Action, withSpot: boolean): Promise<strin
     const ixs = [
       ComputeBudgetProgram.setComputeUnitLimit({ units: 400_000 }),
       ComputeBudgetProgram.setComputeUnitPrice({ microLamports: PRIORITY_MICROLAMPORTS }),
-      ...(await k.client.recycleRoundIxs(payer, feedId, action.t0, mint, action.secs, action.vol ? 1 : 0)),
+      ...(action.level !== undefined
+        ? await k.client.recycleLevelRoundIxs(payer, feedId, action.t0, action.level, mint)
+        : await k.client.recycleRoundIxs(payer, feedId, action.t0, mint, action.secs, action.vol ? 1 : 0)),
     ];
     return [await sendIxs(k, ixs)];
   }
 
-  // open reads the first update at or after t0; settle the first at or after end_ts.
+  // open reads the first update at or after t0; settle the first at or after end_ts (a level's t0 is its end).
   const ts = action.kind === "open" ? action.t0 : action.t0 + action.secs;
   const update = await fetchUpdateAt(action.feedId, ts, k.env.pythApiKey);
   const builder = k.receiver.newTransactionBuilder({ closeUpdateAccounts: true });
@@ -190,7 +210,9 @@ async function send(k: Keeper, action: Action, withSpot: boolean): Promise<strin
       action.kind === "open"
         ? // A fresh salt on every try: if someone took the pm-AMM market id, the retry uses another.
           await k.client.openRoundIx(payer, feedId, action.t0, strikeAccount!, mint, randomSalt(), withSpot && !action.vol ? account : null, action.secs, action.vol ? 1 : 0)
-        : await k.client.settleRoundIx(feedId, action.t0, account, action.secs, action.vol ? 1 : 0);
+        : action.level !== undefined
+          ? await k.client.settleLevelRoundIx(feedId, action.t0, action.level, account)
+          : await k.client.settleRoundIx(feedId, action.t0, account, action.secs, action.vol ? 1 : 0);
     return [{ instruction, signers: [], computeUnits: action.kind === "open" ? 1_000_000 : 150_000 }];
   });
   const txs = await builder.buildVersionedTransactions({ computeUnitPriceMicroLamports: PRIORITY_MICROLAMPORTS });

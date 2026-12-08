@@ -26,6 +26,21 @@ const round = (feedId: string, t0: number, status: "open" | "settled" | "recycle
 });
 
 describe("planActions", () => {
+  it("settles level rounds after their end and recycles settled ones", () => {
+    const end = T0 + 2 * H;
+    const levels = [
+      { feedId: SOL, endTs: T0, offsetBps: -50, status: "open" as const },
+      { feedId: SOL, endTs: end, offsetBps: 25, status: "open" as const },
+      { feedId: SOL, endTs: T0 - H, offsetBps: 100, status: "settled" as const },
+      { feedId: SOL, endTs: T0 - 2 * H, offsetBps: 75, status: "recycled" as const },
+    ];
+    const actions = planActions(input({ now: T0 + 200, levels, rounds: [round(SOL, T0, "open")] }));
+    expect(actions).toEqual([
+      { kind: "settle", feedId: SOL, t0: T0, secs: 0, level: -50 },
+      { kind: "recycle", feedId: SOL, t0: T0 - H, secs: 0, level: 100 },
+    ]);
+  });
+
   it("opens the current round when it is missing", () => {
     expect(planActions(input())).toEqual([{ kind: "open", feedId: SOL, t0: T0, secs: H }]);
   });

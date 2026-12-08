@@ -24,9 +24,18 @@ export interface PlanParlay {
   t0: number;
 }
 
+/** A level round someone opened: it settles at `endTs` against the level `offsetBps` from spot. */
+export interface PlanLevel {
+  feedId: string;
+  endTs: number;
+  offsetBps: number;
+  status: "open" | "settled" | "recycled";
+}
+
 export interface PlanInput {
   assets: PlanAsset[];
   rounds: PlanRound[];
+  levels?: PlanLevel[];
   parlays?: PlanParlay[];
   now: number;
   roundSecs: number;
@@ -47,6 +56,8 @@ export type Action = {
   vol?: boolean;
   /** For "advance": the parlay. */
   parlay?: string;
+  /** For a level round: its offset in bps. Its `t0` is then the round's end and `secs` is 0. */
+  level?: number;
 };
 
 /** Short rounds only open while the treasury could still pay this many hours of the regular ones. */
@@ -98,9 +109,14 @@ export function planActions(input: PlanInput): Action[] {
     const r = rounds.find((x) => x.feedId === p.feedId && x.t0 === p.t0 && !x.vol && x.endTs - x.t0 === roundSecs);
     if (r && r.status !== "open") actions.push({ kind: "advance", feedId: p.feedId, t0: p.t0, secs: roundSecs, parlay: p.address });
   }
+  for (const l of input.levels ?? [])
+    if (l.status === "open" && now >= l.endTs + HERMES_DELAY_SECS)
+      actions.push({ kind: "settle", feedId: l.feedId, t0: l.endTs, secs: 0, level: l.offsetBps });
   for (const r of rounds)
     if (r.status === "settled")
       actions.push({ kind: "recycle", feedId: r.feedId, t0: r.t0, secs: r.endTs - r.t0, ...(r.vol && { vol: true }) });
+  for (const l of input.levels ?? [])
+    if (l.status === "settled") actions.push({ kind: "recycle", feedId: l.feedId, t0: l.endTs, secs: 0, level: l.offsetBps });
   return actions;
 }
 
