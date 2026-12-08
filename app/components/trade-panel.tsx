@@ -111,7 +111,7 @@ export function TradePanel({ round, collateralMint, tradable, side, setSide, amo
   const sideLabel = sideName(round, side);
 
   return (
-    <section aria-label="Place a bet" className="rounded-3xl border border-line bg-card p-6">
+    <section aria-label="Place a bet" className="rounded-3xl bg-card p-6">
       <div role="radiogroup" aria-label="Side" className="grid grid-cols-2 gap-2">
         {(["up", "down"] as const).map((s) => {
           const pct = s === "up" ? upPct : 100 - upPct;
@@ -126,7 +126,7 @@ export function TradePanel({ round, collateralMint, tradable, side, setSide, amo
               className={`rounded-2xl border-2 px-4 py-3 text-left transition-colors ${on ? `${tone} ${s === "up" ? "bg-up/8" : "bg-down/8"}` : "border-line text-muted hover:border-muted"}`}
             >
               <span className="block text-sm font-semibold">{sideName(round, s)}</span>
-              <span className="wide block text-3xl font-extrabold">{pct}%</span>
+              <span className="wide block text-3xl font-semibold">{pct}%</span>
             </button>
           );
         })}

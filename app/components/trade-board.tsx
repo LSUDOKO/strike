@@ -65,7 +65,7 @@ export function TradeBoard() {
               onClick={() => setSymbol(a.symbol)}
               className={`rounded-2xl px-4 py-3 text-left transition-colors ${on ? "bg-ink text-paper" : "bg-card text-ink hover:bg-line/60"}`}
             >
-              <span className="wide block text-xl font-black">{a.symbol}</span>
+              <span className="wide block text-xl font-bold">{a.symbol}</span>
               <span className={`block text-sm ${on ? "text-paper/75" : "text-muted"}`}>
                 {prices?.[a.symbol] ? formatPrice(prices[a.symbol].price) : "…"}
               </span>
@@ -109,7 +109,7 @@ export function TradeBoard() {
       {live ? (
         <div className="mt-10 grid items-start gap-10 md:grid-cols-[1fr_380px]">
           <div>
-            <h1 className="semiwide max-w-xl text-[clamp(1.6rem,3.4vw,2.4rem)] leading-tight font-extrabold">
+            <h1 className="semiwide max-w-xl text-[clamp(1.6rem,3.4vw,2.4rem)] leading-tight font-semibold">
               {live.vol
                 ? `Will ${symbol} close more than ${VOL_BAND_BPS / 100}% away from ${formatPrice(live.strike)} at ${hourUtc(live.endTs)}?`
                 : `Will ${symbol} close above ${formatPrice(live.strike)} at ${dateHourUtc(live.endTs)}?`}
@@ -177,7 +177,7 @@ export function TradeBoard() {
         </div>
       ) : pick.id === "level" ? null : (
         <div className="mt-12 max-w-xl">
-          <h1 className="semiwide text-[clamp(1.6rem,3.4vw,2.4rem)] leading-tight font-extrabold">
+          <h1 className="semiwide text-[clamp(1.6rem,3.4vw,2.4rem)] leading-tight font-semibold">
             {ending ? `${symbol}'s ${hourUtc(ending.t0)} round is settling` : `No ${symbol} round is open right now`}
           </h1>
           <p className="mt-4 text-[17px] leading-relaxed text-muted">
@@ -189,7 +189,7 @@ export function TradeBoard() {
       )}
 
       <section className="mt-16">
-        <h2 className="semiwide text-xl font-extrabold">Earlier {symbol} rounds</h2>
+        <h2 className="semiwide text-xl font-semibold">Earlier {symbol} rounds</h2>
         <div className="mt-4">
           <RoundList rounds={finished.slice(0, 8)} />
         </div>
@@ -229,7 +229,7 @@ function LevelSection(props: {
   return (
     <div className="mt-10 grid items-start gap-10 md:grid-cols-[1fr_380px]">
       <div>
-        <h1 className="semiwide max-w-xl text-[clamp(1.6rem,3.4vw,2.4rem)] leading-tight font-extrabold">
+        <h1 className="semiwide max-w-xl text-[clamp(1.6rem,3.4vw,2.4rem)] leading-tight font-semibold">
           {rounds.length ? `${symbol} levels open now` : `No ${symbol} level round is open. Open the first one.`}
         </h1>
         {rounds.length > 0 && (

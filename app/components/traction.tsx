@@ -2,6 +2,7 @@
 import { useEffect, useState } from "react";
 import { dateHourUtc, explorer, formatUsdc } from "@/lib/format";
 import type { Stats } from "@/lib/stats";
+import { PageHead } from "./page-head";
 
 const short = (a: string) => `${a.slice(0, 4)}…${a.slice(-4)}`;
 
@@ -20,11 +21,10 @@ export function Traction() {
 
   return (
     <>
-      <h1 className="semiwide mt-8 max-w-2xl text-[clamp(1.6rem,3.4vw,2.4rem)] leading-tight font-extrabold">Who trades on Strike, read from the chain</h1>
-      <p className="mt-4 max-w-2xl text-[17px] leading-relaxed text-muted">
-        Every trade pays the house 1% into the treasury&rsquo;s USDC account, so that account&rsquo;s history lists every trade. These numbers
+      <PageHead title="Leaderboard">
+        Who trades on Strike, read from the chain. Every trade pays the house 1% into the treasury&rsquo;s USDC account, so that account&rsquo;s history lists every trade. These numbers
         are computed from it on each refresh (every 10 minutes); the team&rsquo;s and the keeper&rsquo;s own wallets are counted apart.
-      </p>
+      </PageHead>
       {!stats ? (
         <p className="py-16 text-muted">{error ?? "Reading the treasury's history from devnet…"}</p>
       ) : (
@@ -41,7 +41,7 @@ export function Traction() {
           </p>
 
           <section className="mt-14">
-            <h2 className="semiwide text-xl font-extrabold">Leaderboard</h2>
+            <h2 className="semiwide text-xl font-semibold">Leaderboard</h2>
             <p className="mt-2 max-w-2xl text-sm text-muted">
               Profit counts settled rounds only: winning tokens redeem at 1 mUSDC, minus what the trades cost. Calibration is the Brier score of
               the prices paid (0 is perfect, 0.25 is a coin flip), shown from three settled trades.
@@ -87,7 +87,7 @@ export function Traction() {
 
           {stats.recent.length > 0 && (
             <section className="mt-14">
-              <h2 className="semiwide text-xl font-extrabold">Latest trades</h2>
+              <h2 className="semiwide text-xl font-semibold">Latest trades</h2>
               <ul className="mt-4 grid gap-2 text-[15px]">
                 {stats.recent.map((t) => (
                   <li key={`${t.signature}${t.wallet}`} className="flex flex-wrap gap-x-3">
@@ -115,7 +115,7 @@ function Stat({ label, value }: { label: string; value: string }) {
   return (
     <div>
       <dt className="text-sm text-muted">{label}</dt>
-      <dd className="wide mt-1 text-2xl font-extrabold">{value}</dd>
+      <dd className="wide mt-1 text-2xl font-semibold">{value}</dd>
     </div>
   );
 }

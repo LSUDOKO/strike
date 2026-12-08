@@ -55,7 +55,7 @@ export function HourDial({
       </svg>
       <figcaption className="absolute inset-0 flex flex-col items-center justify-center text-center">
         <span className="text-sm text-muted">{symbol} now</span>
-        <span className="wide mt-1 text-[clamp(1.9rem,6vw,2.75rem)] leading-none font-extrabold">
+        <span className="wide mt-1 text-[clamp(1.9rem,6vw,2.75rem)] leading-none font-semibold">
           {price === null ? "…" : formatPrice(price)}
         </span>
         <span className="mt-3 text-sm text-muted">

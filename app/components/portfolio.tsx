@@ -118,7 +118,7 @@ export function Portfolio() {
   return (
     <>
       <div className="mt-8 flex flex-wrap items-end justify-between gap-4">
-        <h1 className="semiwide text-[clamp(1.6rem,3.4vw,2.4rem)] font-extrabold">Your positions</h1>
+        <h1 className="wide text-[clamp(2.8rem,7.5vw,5.6rem)] leading-[0.95] font-medium">Your positions</h1>
         <p className="text-muted">
           Wallet balance <span className="wide font-bold text-ink">{formatUsdc(usdc)}</span> mUSDC
         </p>
@@ -226,7 +226,7 @@ function PositionRow({ p, busy, tradable, onClaim, onSell }: RowProps) {
 function Empty({ title, children }: { title: string; children?: React.ReactNode }) {
   return (
     <div className="py-20">
-      <h1 className="semiwide text-[clamp(1.4rem,3vw,2rem)] font-extrabold">{title}</h1>
+      <h1 className="semiwide text-[clamp(1.4rem,3vw,2rem)] font-semibold">{title}</h1>
       {children}
     </div>
   );

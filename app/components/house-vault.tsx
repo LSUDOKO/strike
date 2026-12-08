@@ -5,6 +5,7 @@ import { useConnection, useWallet } from "@solana/wallet-adapter-react";
 import { useWalletModal } from "@solana/wallet-adapter-react-ui";
 import { dateHourUtc, explorer, formatUsdc } from "@/lib/format";
 import { explainError } from "@/lib/tx";
+import { PageHead } from "./page-head";
 
 interface VaultView {
   open: boolean;
@@ -64,11 +65,10 @@ export function HouseVault() {
 
   return (
     <>
-      <h1 className="semiwide mt-8 max-w-2xl text-[clamp(1.6rem,3.4vw,2.4rem)] leading-tight font-extrabold">Be the house</h1>
-      <p className="mt-4 max-w-2xl text-[17px] leading-relaxed text-muted">
+      <PageHead title="Be the house">
         The treasury seeds every round&rsquo;s pool and earns 1% of every trade. Deposit mUSDC into it for shares and you own that share of
         the house: its fees, and the pools&rsquo; gains and losses when rounds settle. Withdraw whenever the treasury has the USDC idle.
-      </p>
+      </PageHead>
       {!vault ? (
         <p className="py-16 text-muted">{error ?? "Reading the vault from devnet…"}</p>
       ) : !vault.open ? (
@@ -87,7 +87,7 @@ export function HouseVault() {
               recycled. Open since {dateHourUtc(vault.since!)}. On devnet with test USDC; the risks are in the README.
             </p>
           </div>
-          <section aria-label="Deposit or withdraw" className="rounded-3xl border border-line bg-card p-6">
+          <section aria-label="Deposit or withdraw" className="rounded-3xl bg-card p-6">
             <div role="radiogroup" aria-label="Action" className="grid grid-cols-2 gap-2">
               {(["deposit", "withdraw"] as const).map((a) => (
                 <button
@@ -141,7 +141,7 @@ function Stat({ label, value }: { label: string; value: string }) {
   return (
     <div>
       <dt className="text-sm text-muted">{label}</dt>
-      <dd className="wide mt-1 text-2xl font-extrabold">{value}</dd>
+      <dd className="wide mt-1 text-2xl font-semibold">{value}</dd>
     </div>
   );
 }

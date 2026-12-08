@@ -38,8 +38,8 @@ export function HedgePanel({ symbol, round, price, onUse }: Props) {
   }, [wallet]);
 
   return (
-    <section aria-label="Hedge a Phoenix perp" className="rounded-3xl border border-line bg-card p-6">
-      <h2 className="semiwide text-lg font-extrabold">Hedge a Phoenix perp</h2>
+    <section aria-label="Hedge a Phoenix perp" className="rounded-3xl bg-card p-6">
+      <h2 className="semiwide text-lg font-semibold">Hedge a Phoenix perp</h2>
       <p className="mt-2 text-sm leading-relaxed text-muted">
         Holding {symbol} on Phoenix? A bet on the other side pays out if this hour closes against your position.
       </p>
