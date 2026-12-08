@@ -85,6 +85,9 @@ export interface Stats {
   scanned: number;
 }
 
+/** Stats plus the leaderboard over the last day and week, by trade time. */
+export type StatsView = Stats & { day: LeaderRow[]; week: LeaderRow[] };
+
 /** `onCurve` tells a wallet from a program account; `team` are the keeper's and admin's wallets. */
 export function summarize(trades: Trade[], markets: Map<string, RoundView>, team: Set<string>, onCurve: (a: string) => boolean, scanned: number): Stats {
   const byWallet = new Map<string, { trades: number; volume: number; pnl: number; brier: number[]; settled: number }>();

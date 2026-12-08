@@ -4,7 +4,7 @@ import { Connection, LAMPORTS_PER_SOL, PublicKey, type ParsedTransactionWithMeta
 import { getAccount } from "@solana/spl-token";
 import { FEEDS, HERMES_URL, PM_AMM_PROGRAM_ID, StrikeClient, ata, bytesToHex, decodePmMarket, decodeSymbol, hourlyVol, pmAccounts, roundKind, upProbability } from "@strike/sdk";
 import type { Board, RoundView } from "./types";
-import { summarize, tradesOf, type Stats, type Trade, type TxLike } from "./stats";
+import { summarize, tradesOf, type StatsView, type Trade, type TxLike } from "./stats";
 
 const STATUS = ["open", "settled", "recycled"] as const;
 const OUTCOME = [null, "up", "down"] as const;
@@ -105,7 +105,7 @@ const STATS_MAX_TXS = 4000;
 /** Traction and the leaderboard from the treasury USDC account's history. Cached for 10 minutes. */
 // ponytail: rescans up to STATS_MAX_TXS transactions per refresh; keep a cursor in storage (or a
 // webhook-fed table) once the history outgrows that.
-export async function loadStats(): Promise<Stats> {
+export async function loadStats(): Promise<StatsView> {
   "use cache";
   cacheLife({ stale: 300, revalidate: 600, expire: 3600 });
   const connection = new Connection(rpcUrl(), "confirmed");
@@ -133,7 +133,8 @@ export async function loadStats(): Promise<Stats> {
   }
   const team = new Set([config?.admin.toBase58(), ...(process.env.TEAM_WALLETS ?? "").split(",")].filter((w): w is string => !!w));
   const onCurve = (a: string) => PublicKey.isOnCurve(new PublicKey(a).toBytes());
-  return summarize(trades, markets, team, onCurve, signatures.length);
+  const since = (secs: number) => summarize(trades.filter((t) => t.time >= Date.now() / 1000 - secs), markets, team, onCurve, 0).leaders;
+  return { ...summarize(trades, markets, team, onCurve, signatures.length), day: since(86_400), week: since(604_800) };
 }
 
 function toTxLike(signature: string, tx: ParsedTransactionWithMeta): TxLike {
