@@ -14,6 +14,7 @@ and resolves the market, so no person or vote decides the result.
 <img src="docs/media/brand/banner.png" alt="Strike: Call the hour before it closes. Hourly and 15-minute crypto Up/Down markets on Solana, settled on-chain from Pyth." width="100%" />
 
 [![CI](https://github.com/LSUDOKO/strike/actions/workflows/ci.yml/badge.svg)](https://github.com/LSUDOKO/strike/actions/workflows/ci.yml)
+[![Release](https://img.shields.io/github/v/release/LSUDOKO/strike?color=e544bd)](https://github.com/LSUDOKO/strike/releases/latest)
 [![Tests](https://img.shields.io/badge/tests-150%20passing-0b8a5f)](TESTING.md)
 [![License: MIT](https://img.shields.io/badge/license-MIT-8f72ea)](LICENSE)
 [![Solana devnet](https://img.shields.io/badge/Solana-devnet-e544bd?logo=solana&logoColor=white)](https://explorer.solana.com/address/7Gc2s5TxfGmceUV3JjhMKesCpChkEVSmDE3QqUzEcy8d?cluster=devnet)
@@ -23,6 +24,7 @@ and resolves the market, so no person or vote decides the result.
 [![Deployed](https://img.shields.io/badge/app-live-0b8a5f?logo=vercel)](https://strike-phi-sooty.vercel.app)
 
 **[Open the app](https://strike-phi-sooty.vercel.app)** ·
+**[Releases](https://github.com/LSUDOKO/strike/releases)** ·
 **[Pitch video](https://youtu.be/qvw_lM6aHa0)** ·
 **[Demo video](https://youtu.be/Y6WQn2zUW8o)** ·
 **[Pitch deck](docs/pitch/Strike-pitch.pdf)** ·
@@ -545,6 +547,15 @@ nothing else to trade ([`app/lib/faucet.ts`](app/lib/faucet.ts)).
 Full reference with data flow, retries and fallbacks: [INTEGRATIONS.md](INTEGRATIONS.md).
 
 ## Run it
+
+**Use the packages without cloning.** Each [release](https://github.com/LSUDOKO/strike/releases/latest) attaches the
+TypeScript SDK and the MCP server as tarballs:
+
+```sh
+npm install https://github.com/LSUDOKO/strike/releases/download/v0.1.0/strike-sdk-0.1.0.tgz
+npm install https://github.com/LSUDOKO/strike/releases/download/v0.1.0/strike-mcp-0.1.0.tgz
+```
+
 
 Requirements: Rust 1.97 (pinned), Solana CLI 4, Anchor 1.2, Node 22, pnpm 11, a Pyth Hermes API key.
 
