@@ -25,6 +25,8 @@ and resolves the market, so no person or vote decides the result.
 **[Open the app](https://strike-phi-sooty.vercel.app)** ·
 **[Pitch video](https://youtu.be/qvw_lM6aHa0)** ·
 **[Demo video](https://youtu.be/Y6WQn2zUW8o)** ·
+**[Pitch deck](docs/pitch/Strike-pitch.pdf)** ·
+**[Business](#business)** ·
 **[Walkthrough](#walkthrough)** ·
 **[Architecture](#architecture)** ·
 **[Judges' guide](JUDGES.md)** ·
@@ -48,6 +50,7 @@ and resolves the market, so no person or vote decides the result.
 
 - [Built for this hackathon](#built-for-this-hackathon)
 - [pm-AMM bounty](#pm-amm-bounty-best-use-of-the-pm-amm-by-predict)
+- [Pitch deck](#pitch-deck)
 - [The problem](#the-problem)
 - [What Strike does differently](#what-strike-does-differently)
 - [Walkthrough](#walkthrough)
@@ -60,7 +63,7 @@ and resolves the market, so no person or vote decides the result.
 - [Devnet deployment](#devnet-deployment)
 - [Security and trust](#security-and-trust)
 - [Performance and limits](#performance-and-limits)
-- [Business model](#business-model)
+- [Business](#business)
 - [Documentation](#documentation)
 
 ## Built for this hackathon
@@ -218,6 +221,22 @@ All of this runs on devnet now, end to end, at [strike-phi-sooty.vercel.app](htt
   the hedge page sells to perp traders.
 - **What it needs before real money:** an independent audit, a multisig upgrade authority, a second
   keeper and an RPC that does not rate-limit. These are listed in [SECURITY.md](SECURITY.md).
+
+## Pitch deck
+
+A 14-slide business deck: the problem, the product, the market, traction, the business model and go-to-market.
+**[Download the PDF](docs/pitch/Strike-pitch.pdf)** · **[PowerPoint](docs/pitch/Strike-pitch.pptx)** ·
+**[Watch the pitch](https://youtu.be/qvw_lM6aHa0)**
+
+<a href="docs/pitch/Strike-pitch.pdf"><img src="docs/pitch/slide-01.jpg" alt="Cover: Strike, call the hour before it closes" width="100%" /></a>
+
+<table>
+<tr><td width="33%"><a href="docs/pitch/Strike-pitch.pdf"><img src="docs/pitch/slide-02.jpg" alt="Problem: prediction markets end with a person deciding" /></a><br/><sub>2. Problem</sub></td><td width="33%"><a href="docs/pitch/Strike-pitch.pdf"><img src="docs/pitch/slide-03.jpg" alt="Solution: a market every hour, settled by the clock" /></a><br/><sub>3. Solution</sub></td><td width="33%"><a href="docs/pitch/Strike-pitch.pdf"><img src="docs/pitch/slide-04.jpg" alt="Product: one screen, one click, one signature" /></a><br/><sub>4. Product</sub></td></tr>
+<tr><td width="33%"><a href="docs/pitch/Strike-pitch.pdf"><img src="docs/pitch/slide-05.jpg" alt="More than Up or Down: eight products" /></a><br/><sub>5. More than Up or Down</sub></td><td width="33%"><a href="docs/pitch/Strike-pitch.pdf"><img src="docs/pitch/slide-06.jpg" alt="Market: a $44B market that grew 4x in a year" /></a><br/><sub>6. Market</sub></td><td width="33%"><a href="docs/pitch/Strike-pitch.pdf"><img src="docs/pitch/slide-07.jpg" alt="Market fit: short crypto calls are the most traded format" /></a><br/><sub>7. Market fit</sub></td></tr>
+<tr><td width="33%"><a href="docs/pitch/Strike-pitch.pdf"><img src="docs/pitch/slide-08.jpg" alt="Architecture: one Solana program, no one in the loop" /></a><br/><sub>8. Architecture</sub></td><td width="33%"><a href="docs/pitch/Strike-pitch.pdf"><img src="docs/pitch/slide-09.jpg" alt="Traction: live, settling every hour" /></a><br/><sub>9. Traction</sub></td><td width="33%"><a href="docs/pitch/Strike-pitch.pdf"><img src="docs/pitch/slide-10.jpg" alt="Business model: the house earns 1% of every trade" /></a><br/><sub>10. Business model</sub></td></tr>
+<tr><td width="33%"><a href="docs/pitch/Strike-pitch.pdf"><img src="docs/pitch/slide-11.jpg" alt="Unit economics: revenue grows with volume, costs do not" /></a><br/><sub>11. Unit economics</sub></td><td width="33%"><a href="docs/pitch/Strike-pitch.pdf"><img src="docs/pitch/slide-12.jpg" alt="Go to market: meet traders where they are" /></a><br/><sub>12. Go to market</sub></td><td width="33%"><a href="docs/pitch/Strike-pitch.pdf"><img src="docs/pitch/slide-13.jpg" alt="Competition: why Strike settles differently" /></a><br/><sub>13. Competition</sub></td></tr>
+<tr><td width="33%"><a href="docs/pitch/Strike-pitch.pdf"><img src="docs/pitch/slide-14.jpg" alt="Close: call the hour before it closes" /></a><br/><sub>14. Close</sub></td></tr>
+</table>
 
 ## The problem
 
@@ -587,7 +606,47 @@ independent audit.
 - Level rounds open only where the pm-AMM can price them (5–95%), so far levels need a longer horizon.
 - The SOL faucet has no rate limit beyond the wallet's own balance; its key holds a small balance.
 
-## Business model
+## Business
+
+Strike is built to be a business, not a demo: it earns on every trade from the first one, its cost per
+market is fixed, and the product it sells is already the most traded format in prediction markets.
+
+### The market
+
+<table>
+<tr>
+<td width="50%"><a href="docs/pitch/Strike-pitch.pdf"><img src="docs/pitch/slide-06.jpg" alt="Market: a $44B market that grew 4x in a year" /></a></td>
+<td width="50%"><a href="docs/pitch/Strike-pitch.pdf"><img src="docs/pitch/slide-07.jpg" alt="Market fit: short crypto calls are the most traded format" /></a></td>
+</tr>
+</table>
+
+| Signal | Number | Source |
+|---|---|---|
+| Prediction-market volume in 2025 | **$44B** ($21.5B Polymarket, $17.1B Kalshi) | Keyrock and Dune report, via Forbes, Dec 2025 |
+| Growth from 2024 to 2025 | **More than 4x** (about $9B to over $40B) | KPMG, *Prediction markets: paths to entry*, 2026 |
+| US prediction-market volume, October 2026 | **$120.7B** in one month, up 64% on September | DeFi Rate, Nov 2026 |
+| Share of Polymarket trades that are crypto Up/Down calls | **59.6%** of 15.0M trades | Vultax Research, Aug to Sep 2026 |
+| 5 and 15-minute Up/Down contracts | **More than half** of crypto trading on Polymarket and Kalshi, about $70M a day | crypto.news, March 2026 |
+| One series: Bitcoin Up or Down (15 min) on Polymarket | **$970M** traded since 1 March 2026 | Marketlens |
+| Solana perps volume, Q3 2025 | **$121B**, up 57% on the quarter | Syndica |
+
+**Market fit.** The format Strike sells (a short call on whether a coin closes up or down) is already what
+prediction-market traders buy most. Today it lives on order books with a resolver. Strike brings it to
+Solana with three things those venues lack: a result the program computes from Pyth, a pool that always
+quotes, and open access for any wallet, app, bot or agent.
+
+### Business model
+
+<table>
+<tr>
+<td width="50%"><a href="docs/pitch/Strike-pitch.pdf"><img src="docs/pitch/slide-10.jpg" alt="Business model: the house earns 1% of every trade" /></a></td>
+<td width="50%"><a href="docs/pitch/Strike-pitch.pdf"><img src="docs/pitch/slide-11.jpg" alt="Unit economics: revenue grows with volume, costs do not" /></a></td>
+</tr>
+</table>
+
+Every buy and sell pays a 2% fee on the pm-AMM: 1% to the pm-AMM protocol and **1% to Strike's
+treasury**, as each market's creator. That is the same take rate the largest venue already charges:
+Kalshi earned $263.5M in fees on $22.9B of volume in 2025, about 1.15% (KPMG, 2026).
 
 | Who | What they get | What Strike earns |
 |---|---|---|
@@ -597,9 +656,73 @@ independent audit.
 | Vault depositors | A share of the house: its fees, and the pools' gains and losses | Liquidity that lets Strike seed more pools |
 | Bots, sites and agents | A public API, Blinks and MCP tools to open and trade Pyth-resolved markets | Distribution: every trade pays the same fee |
 
+### Unit economics
+
+| Daily volume | House revenue a day | A year |
+|---|---|---|
+| $100K | $1K | $0.37M |
+| $1M | $10K | $3.65M |
+| $10M | $100K | $36.5M |
+
+<sub>Scenarios at the 1% house fee, not forecasts.</sub>
+
+| Cost per market | Amount |
+|---|---|
+| Account rent | About 0.028 SOL a round, about 2 SOL a day for three assets hourly |
+| Seed liquidity | 50 USDC per round, returned to the treasury when the round is recycled |
+| Resolution | None: the program settles from Pyth, so there are no resolvers and no dispute desk |
+| Market making | None: the pm-AMM pool quotes every round |
+
 Measured on devnet: a 5 mUSDC Up bet on the SOL 10:00 round paid the treasury 0.05 mUSDC, and the vault's
-share price stood at 1.0551 on 8 December. Revenue scales with volume; the cost per round is fixed rent and
-seed capital, which returns at recycle.
+share price stood at 1.0551 on 8 December. Revenue scales with volume; the cost per round does not.
+
+### Go to market
+
+<a href="docs/pitch/Strike-pitch.pdf"><img src="docs/pitch/slide-12.jpg" alt="Go to market: meet traders where they are" width="100%" /></a>
+
+| Channel | How Strike reaches it | Built today |
+|---|---|---|
+| Perp traders on Solana | The hedge page reads a Phoenix position and offers the bet that offsets it for the hour | The [Hedge tab](https://strike-phi-sooty.vercel.app) and [`sdk/src/hedge.ts`](sdk/src/hedge.ts) |
+| Crypto Twitter | Every live round is a Blink: bet Up or Down from a post on X | [`app/app/api/actions/bet`](app/app/api/actions/bet/route.ts) |
+| Bots and AI agents | A public API, a TypeScript SDK and an MCP server that prepares unsigned bets | [`sdk/`](sdk), [`mcp/`](mcp) |
+| Liquidity providers | The vault: deposit USDC, own a share of the house and its fees | [`/vault`](https://strike-phi-sooty.vercel.app/vault) |
+
+Every channel builds the same on-chain instructions, so every trade pays the same fee.
+
+### Competition and positioning
+
+<a href="docs/pitch/Strike-pitch.pdf"><img src="docs/pitch/slide-13.jpg" alt="Competition: why Strike settles differently" width="100%" /></a>
+
+| | Strike | Polymarket-style (vote-resolved) | Kalshi-style (regulated venue) |
+|---|---|---|---|
+| Who decides the result | The program, from a signed Pyth price | Token holders or a resolver | The venue |
+| When winners are paid | The minute the round settles | After the challenge window | When the venue settles |
+| Liquidity in every market | pm-AMM pool, seeded automatically | Order book, needs market makers | Order book, needs market makers |
+| Who can build on it | Anyone: open program, SDK, Blinks, MCP | API on top of the venue | API on top of the venue |
+
+### Traction
+
+<table>
+<tr>
+<td width="50%"><a href="docs/pitch/Strike-pitch.pdf"><img src="docs/pitch/slide-09.jpg" alt="Traction: live, settling every hour" /></a></td>
+<td width="50%">
+
+- **121** pm-AMM markets opened by the program since 6 December
+- **116** resolved from Pyth and recycled, with **0** human resolvers
+- **About 6,050 mUSDC** of liquidity seeded into pm-AMM pools
+- **10** trades, 16.88 mUSDC of volume, 0.28 mUSDC of fees to the house
+- **150** automated tests passing
+
+Full breakdown and how to check it: [Traction on the pm-AMM](#traction-on-the-pm-amm).
+
+</td>
+</tr>
+</table>
+
+### Before real money
+
+An independent audit, a multisig upgrade authority, a second keeper and a dedicated RPC. The security
+review and its findings are in [SECURITY.md](SECURITY.md).
 
 ## Documentation
 
