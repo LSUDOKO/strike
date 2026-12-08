@@ -13,6 +13,9 @@ importers:
 
   app:
     dependencies:
+      '@pythnetwork/pyth-solana-receiver':
+        specifier: 0.17.0
+        version: 0.17.0(bufferutil@4.2.0)(typescript@5.9.3)(utf-8-validate@6.1.0)
       '@solana/spl-token':
         specifier: ^0.4.15
         version: 0.4.15(@solana/web3.js@1.99.0(bufferutil@4.2.0)(typescript@5.9.3)(utf-8-validate@6.1.0))(bufferutil@4.2.0)(fastestsmallesttextencoderdecoder@1.0.22)(typescript@5.9.3)(utf-8-validate@6.1.0)
@@ -79,10 +82,10 @@ importers:
     dependencies:
       '@coral-xyz/anchor':
         specifier: ^0.29.0
-        version: 0.29.0(bufferutil@4.2.0)(typescript@5.9.3)
+        version: 0.29.0(bufferutil@4.2.0)(typescript@5.9.3)(utf-8-validate@6.1.0)
       '@pythnetwork/pyth-solana-receiver':
         specifier: 0.17.0
-        version: 0.17.0(bufferutil@4.2.0)(typescript@5.9.3)
+        version: 0.17.0(bufferutil@4.2.0)(typescript@5.9.3)(utf-8-validate@6.1.0)
       '@solana/spl-token':
         specifier: ^0.4.15
         version: 0.4.15(@solana/web3.js@1.99.0(bufferutil@4.2.0)(typescript@5.9.3)(utf-8-validate@6.1.0))(bufferutil@4.2.0)(fastestsmallesttextencoderdecoder@1.0.22)(typescript@5.9.3)(utf-8-validate@6.1.0)
@@ -135,13 +138,13 @@ importers:
         version: 1.2.2(bufferutil@4.2.0)(typescript@5.9.3)
       '@coral-xyz/anchor':
         specifier: ^0.29.0
-        version: 0.29.0(bufferutil@4.2.0)(typescript@5.9.3)
+        version: 0.29.0(bufferutil@4.2.0)(typescript@5.9.3)(utf-8-validate@6.1.0)
       '@noble/hashes':
         specifier: ^1.8.0
         version: 1.8.0
       '@pythnetwork/pyth-solana-receiver':
         specifier: 0.17.0
-        version: 0.17.0(bufferutil@4.2.0)(typescript@5.9.3)
+        version: 0.17.0(bufferutil@4.2.0)(typescript@5.9.3)(utf-8-validate@6.1.0)
       '@solana/spl-token':
         specifier: ^0.4.15
         version: 0.4.15(@solana/web3.js@1.99.0(bufferutil@4.2.0)(typescript@5.9.3)(utf-8-validate@6.1.0))(bufferutil@4.2.0)(fastestsmallesttextencoderdecoder@1.0.22)(typescript@5.9.3)(utf-8-validate@6.1.0)
@@ -4661,7 +4664,7 @@ snapshots:
       hashery: 1.5.1
       keyv: 5.6.0
 
-  '@coral-xyz/anchor@0.29.0(bufferutil@4.2.0)(typescript@5.9.3)':
+  '@coral-xyz/anchor@0.29.0(bufferutil@4.2.0)(typescript@5.9.3)(utf-8-validate@6.1.0)':
     dependencies:
       '@coral-xyz/borsh': 0.29.0(@solana/web3.js@1.99.0(bufferutil@4.2.0)(typescript@5.9.3))
       '@noble/hashes': 1.8.0
@@ -5153,12 +5156,12 @@ snapshots:
     dependencies:
       bn.js: 5.2.5
 
-  '@pythnetwork/pyth-solana-receiver@0.17.0(bufferutil@4.2.0)(typescript@5.9.3)':
+  '@pythnetwork/pyth-solana-receiver@0.17.0(bufferutil@4.2.0)(typescript@5.9.3)(utf-8-validate@6.1.0)':
     dependencies:
-      '@coral-xyz/anchor': 0.29.0(bufferutil@4.2.0)(typescript@5.9.3)
+      '@coral-xyz/anchor': 0.29.0(bufferutil@4.2.0)(typescript@5.9.3)(utf-8-validate@6.1.0)
       '@noble/hashes': 1.8.0
       '@pythnetwork/price-service-sdk': 1.9.0
-      '@pythnetwork/solana-utils': 0.8.0(bufferutil@4.2.0)(typescript@5.9.3)
+      '@pythnetwork/solana-utils': 0.8.0(bufferutil@4.2.0)(typescript@5.9.3)(utf-8-validate@6.1.0)
       '@solana/web3.js': 1.99.0(bufferutil@4.2.0)(typescript@5.9.3)(utf-8-validate@6.1.0)
       buffer: 6.0.3
     transitivePeerDependencies:
@@ -5167,12 +5170,12 @@ snapshots:
       - typescript
       - utf-8-validate
 
-  '@pythnetwork/solana-utils@0.8.0(bufferutil@4.2.0)(typescript@5.9.3)':
+  '@pythnetwork/solana-utils@0.8.0(bufferutil@4.2.0)(typescript@5.9.3)(utf-8-validate@6.1.0)':
     dependencies:
-      '@coral-xyz/anchor': 0.29.0(bufferutil@4.2.0)(typescript@5.9.3)
+      '@coral-xyz/anchor': 0.29.0(bufferutil@4.2.0)(typescript@5.9.3)(utf-8-validate@6.1.0)
       '@solana/web3.js': 1.99.0(bufferutil@4.2.0)(typescript@5.9.3)(utf-8-validate@6.1.0)
       bs58: 5.0.0
-      jito-ts: 3.0.1(bufferutil@4.2.0)(typescript@5.9.3)
+      jito-ts: 3.0.1(bufferutil@4.2.0)(typescript@5.9.3)(utf-8-validate@6.1.0)
       ts-log: 2.2.7
     transitivePeerDependencies:
       - bufferutil
@@ -7825,7 +7828,7 @@ snapshots:
 
   jiti@2.7.0: {}
 
-  jito-ts@3.0.1(bufferutil@4.2.0)(typescript@5.9.3):
+  jito-ts@3.0.1(bufferutil@4.2.0)(typescript@5.9.3)(utf-8-validate@6.1.0):
     dependencies:
       '@grpc/grpc-js': 1.14.7
       '@noble/ed25519': 1.7.5

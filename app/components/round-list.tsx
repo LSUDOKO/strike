@@ -23,7 +23,7 @@ export function RoundList({ rounds, showSymbol = false }: { rounds: RoundView[];
             return (
               <tr key={r.round} className="border-b border-line/70 align-top">
                 {showSymbol && <td className="py-3 pr-4 font-semibold">{r.symbol}</td>}
-                <td className="py-3 pr-4 whitespace-nowrap">{dateHourUtc(r.t0)}</td>
+                <td className="py-3 pr-4 whitespace-nowrap">{dateHourUtc(r.level === null ? r.t0 : r.endTs)}</td>
                 <td className="py-3 pr-4">
                   <span className="font-semibold">{formatPrice(r.strike)}</span>
                   <span className="block text-xs text-muted">published {timeUtc(r.strikePublishTime)}</span>

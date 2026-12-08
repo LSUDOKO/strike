@@ -13,6 +13,8 @@ interface Props {
   round: RoundView;
   price: number | null;
   onUse: (side: Side, usdc: number) => void;
+  /** Switch to level rounds with this level (bps from spot) suggested. */
+  onLevel?: (offsetBps: number) => void;
 }
 
 // Reads the wallet's Phoenix perps and sizes a Strike bet against the open position in this asset.
@@ -61,7 +63,7 @@ export function HedgePanel({ symbol, round, price, onUse }: Props) {
   );
 }
 
-function Body({ symbol, round, price, wallet, lookup, onUse }: Props & { wallet: string; lookup: Lookup | null }) {
+function Body({ symbol, round, price, wallet, lookup, onUse, onLevel }: Props & { wallet: string; lookup: Lookup | null }) {
   if (wallet.length < 32) return <p className="text-muted">Connect a wallet or paste an address to look up its positions.</p>;
   if (!lookup) return <p className="text-muted">Looking up Phoenix positions…</p>;
   if (lookup.error) return <p className="text-down">{lookup.error}</p>;
@@ -102,6 +104,11 @@ function Body({ symbol, round, price, wallet, lookup, onUse }: Props & { wallet:
       >
         Fill in {formatUsdc(hedge.usdc)} mUSDC on {label}
       </button>
+      {onLevel && (
+        <button onClick={() => onLevel(long ? -100 : 100)} className="mt-2 w-full py-2 text-sm font-semibold text-strike underline underline-offset-4">
+          Or protect a price 1% {long ? "below" : "above"} for longer than an hour
+        </button>
+      )}
     </>
   );
 }

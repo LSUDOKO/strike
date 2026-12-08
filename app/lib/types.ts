@@ -14,6 +14,8 @@ export interface RoundView {
   settlePublishTime: number | null;
   /** A volatility round: Up (YES) pays if the close is over VOL_BAND_BPS from the strike, either way. */
   vol: boolean;
+  /** A level round: the level's offset from the spot at opening, in bps (t0 is when it opened). */
+  level: number | null;
   /** Pool's probability of UP; null when the market account is gone. */
   pUp: number | null;
   round: string;
@@ -24,7 +26,8 @@ export interface RoundView {
 }
 
 /** The regular directional round: not a 15-minute round, not a volatility round. */
-export const isHourly = (r: Pick<RoundView, "vol" | "t0" | "endTs">, roundSecs: number) => !r.vol && r.endTs - r.t0 === roundSecs;
+export const isHourly = (r: Pick<RoundView, "vol" | "t0" | "endTs"> & { level?: number | null }, roundSecs: number) =>
+  !r.vol && r.level == null && r.endTs - r.t0 === roundSecs;
 
 export interface Board {
   roundSecs: number;
