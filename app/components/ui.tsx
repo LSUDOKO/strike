@@ -36,12 +36,17 @@ export function Icon({ name, className = "h-5 w-5" }: { name: IconName; classNam
   );
 }
 
-const COIN: Record<string, string> = { SOL: "bg-gradient-to-br from-[#9945ff] to-[#14f195]", BTC: "bg-[#f7931a]", ETH: "bg-[#627eea]" };
+const COIN_LOGO: Record<string, string> = { SOL: "/coins/sol.svg", BTC: "/coins/btc.svg", ETH: "/coins/eth.svg" };
 
-/** A small coloured disc with the asset's initial. */
+/** The asset's logo (Solana, Bitcoin, Ethereum), or a plain disc with its initial for anything else. */
 export function Coin({ symbol, className = "h-5 w-5 text-[10px]" }: { symbol: string; className?: string }) {
+  const logo = COIN_LOGO[symbol];
+  if (logo) {
+    // eslint-disable-next-line @next/next/no-img-element
+    return <img src={logo} alt="" aria-hidden width={24} height={24} className={`shrink-0 rounded-full ${className}`} />;
+  }
   return (
-    <span aria-hidden className={`grid shrink-0 place-items-center rounded-full font-bold text-white ${COIN[symbol] ?? "bg-muted"} ${className}`}>
+    <span aria-hidden className={`grid shrink-0 place-items-center rounded-full bg-muted font-bold text-white ${className}`}>
       {symbol[0]}
     </span>
   );
