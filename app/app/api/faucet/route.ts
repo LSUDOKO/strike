@@ -23,7 +23,7 @@ export async function POST(request: Request) {
     dripSol(new Connection(rpcUrl(), "confirmed"), owner).catch((err: Error) => ({ skipped: `the SOL transfer failed: ${err.message.slice(0, 80)}` })),
   ]);
   const parts = [
-    usdc.ok ? "Test USDC is on its way." : usdc.status === 429 ? "The USDC faucet allows one request per wallet at a time." : `The USDC faucet returned ${usdc.status}.`,
+    usdc.ok ? "Test USDC is on its way." : usdc.status === 429 ? "The USDC faucet is busy (rate limited); try again in a few minutes." : `The USDC faucet returned ${usdc.status}.`,
     "signature" in sol && sol.signature ? "0.06 devnet SOL sent for fees." : `No SOL sent: ${sol.skipped}.`,
   ];
   const ok = usdc.ok || ("signature" in sol && !!sol.signature);

@@ -180,10 +180,8 @@ committed.
 | Config | `7Aj6r5GvHh93GUVi2izaNdt4a4Ao6xWNnRaNV5WW3AxE` |
 | Treasury | `5Q1oELkboALkuu4B5cthvwqro8HNXwdeQv4hhWMuVZCs` |
 | Collateral (pm-AMM devnet mUSDC) | `3WQ8hCqTNwjrh8WzE2XyoZoUrd1miPcwWfMkmFPUMEWZ` |
-
-Level rounds and the vault are in the program source with their tests; they go live on devnet with the
-next program upgrade, followed at once by `init_vault`. Until then `/vault` says so and opening a level
-round fails at the program.
+| Vault (opened 8 Dec 2026, 12:38 UTC) | `8qJsML5Arb8d4VzBca2VHBJzrMBqhWN9yGCP7HohMW6` |
+| Vault share mint (6 decimals) | `8biEdhQD1qEgNXquc4qehSRGgn7NpUpkfmTdvL3pbZGN` |
 
 ## Limitations
 

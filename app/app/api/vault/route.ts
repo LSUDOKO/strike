@@ -43,6 +43,10 @@ export async function POST(request: Request) {
   const connection = new Connection(rpcUrl(), "confirmed");
   const client = new StrikeClient(connection);
   const board = await loadBoard();
+  if (body.action === "deposit") {
+    const have = await connection.getTokenAccountBalance(ata(user, new PublicKey(board.collateralMint))).then((b) => b.value.uiAmount ?? 0, () => 0);
+    if (have < amount) return fail(`The wallet has ${have} mUSDC; get test USDC first or deposit less.`);
+  }
   const ixs = await client.vaultIxs(user, new PublicKey(board.collateralMint), BigInt(Math.round(amount * 1e6)), body.action === "deposit");
   const { blockhash } = await connection.getLatestBlockhash("confirmed");
   const tx = new VersionedTransaction(new TransactionMessage({ payerKey: user, recentBlockhash: blockhash, instructions: ixs }).compileToV0Message());
