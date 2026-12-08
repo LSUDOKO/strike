@@ -11,6 +11,17 @@ Up or Down on the [pm-AMM](https://github.com/sparkfun-labs/pm-amm), where the p
 probability. At the close, the Strike program reads a signed [Pyth](https://pyth.network) price on-chain
 and resolves the market, so no person or vote decides the result.
 
+**The problem in one line:** a trader who wants a $1–$10 call on whether SOL closes up or down this
+hour waits on a market maker quoting a fresh order book every hour and on a human resolver afterwards —
+and a disputed vote can freeze a $7M market's payout ([The problem](#the-problem)). **Strike removes
+both:** the pm-AMM quotes every round automatically, and a verified Pyth price settles it on-chain.
+Delete the pm-AMM and there is no pool, price, trade or payout; delete Pyth and no round can resolve.
+
+**Verify in 30 seconds, no keys needed:** `curl -s https://strike-phi-sooty.vercel.app/api/stats | jq '{traders, trades, volume, fees}'`
+reads traders, trades, volume and fees from the treasury's on-chain history; `/api/board` lists every
+round with its pm-AMM market. Every claim below maps to code and a transaction in the
+[claim → evidence matrix](JUDGES.md).
+
 <img src="docs/media/brand/banner.png" alt="Strike: Call the hour before it closes. Hourly and 15-minute crypto Up/Down markets on Solana, settled on-chain from Pyth." width="100%" />
 
 [![CI](https://github.com/LSUDOKO/strike/actions/workflows/ci.yml/badge.svg)](https://github.com/LSUDOKO/strike/actions/workflows/ci.yml)
@@ -87,6 +98,13 @@ track and the **[pm-AMM bounty](#pm-amm-bounty-best-use-of-the-pm-amm-by-predict
 
 Every integration is described with its config and failure handling in [INTEGRATIONS.md](INTEGRATIONS.md).
 
+**Why each integration is load-bearing (delete it and see what breaks):** delete the pm-AMM → no pool, no
+price, no trade, no payout — Strike is its Pyth resolver, driven by CPI. Delete Pyth → no verified strike
+or close price, so no round can open or resolve (the program rejects unverified updates). Delete
+Solana/Anchor → no program-owned treasury authority to seed, resolve and recycle markets. Phoenix,
+Blinks and MCP are deliberately *not* load-bearing: they are distribution and hedging surfaces on the same
+pools, and deleting them leaves a working market (see [INTEGRATIONS.md](INTEGRATIONS.md) for tiers).
+
 ## pm-AMM bounty: Best use of the pm-AMM by PREDICT
 
 Strike is built on the [Predict pm-AMM](https://predict-pm-amm.dev) (program
@@ -100,7 +118,7 @@ Videos: [pitch](https://youtu.be/qvw_lM6aHa0) and [product demo](https://youtu.b
 
 | Criterion | Where Strike stands | Evidence |
 |---|---|---|
-| **Traction** | 121 pm-AMM markets created, 116 resolved and recycled, about 6,050 mUSDC of liquidity seeded, 10 swaps from 2 wallets. The user count is small | [Traction](#traction-on-the-pm-amm), live at [/stats](https://strike-phi-sooty.vercel.app/stats) |
+| **Traction** | 131 pm-AMM markets created, 126 resolved and recycled, about 6,550 mUSDC of liquidity seeded, 79 swaps from 10 wallets (2 external wallets traded before 9 Dec; 8 are project-funded devnet test wallets created to exercise the flow — disclosed, not hidden) | [Traction](#traction-on-the-pm-amm), live at [/stats](https://strike-phi-sooty.vercel.app/stats) |
 | **Why the pm-AMM** | An Up/Down round is the textbook case of the paper's model: the score is the price minus the strike | [Why the pm-AMM](#why-the-pm-amm-and-not-something-else) |
 | **Narrative** | The most-traded format in prediction markets (short crypto Up/Down calls), with no human resolver | [Why it matters now](#why-it-matters-now) |
 | **Depth of integration** | 6 pm-AMM instructions called by CPI from the Strike program, plus the SDK. Strike is the Pyth resolver the pm-AMM docs list as missing | [Integration depth](#how-deep-the-integration-goes) |
@@ -109,22 +127,24 @@ Videos: [pitch](https://youtu.be/qvw_lM6aHa0) and [product demo](https://youtu.b
 
 ### Traction on the pm-AMM
 
-Every figure here was read from Solana devnet on 8 December 2026, between 6 December (the first round)
+Every figure here was read from Solana devnet on 9 December 2026, between 6 December (the first round)
 and the time of writing. Nothing comes from a database or a projection, and it uses test USDC (mUSDC).
 
 | Metric on the pm-AMM | Value | How to check |
 |---|---|---|
-| Markets created by Strike (`initialize_market`) | **121**: 65 hourly, 55 fifteen-minute, 1 level round. 12 of them are volatility rounds | [`/api/board`](https://strike-phi-sooty.vercel.app/api/board) lists every round with its pm-AMM market |
-| Markets resolved from Pyth (`resolve_market`) and recycled | **116** (the other 5 are open now) | Same endpoint, `status: "recycled"` |
-| Liquidity deposited into pm-AMM pools (`deposit_liquidity`) | **About 6,050 mUSDC** (121 markets × 50 mUSDC seed) | Seed size in [`deployments/devnet.json`](deployments/devnet.json); every open transaction moves it |
-| Swaps through Strike (`swap`) | **10** trades from 2 wallets, 3 of them by the team's own wallets | [`/api/stats`](https://strike-phi-sooty.vercel.app/api/stats), with each signature |
-| Swap volume | **16.88 mUSDC** | Same endpoint |
-| Fees generated on the pm-AMM | **0.28 mUSDC** to the Strike treasury (the market creator's 1%) and the same again to the pm-AMM protocol | Treasury USDC account [`ADWfCj…`](https://explorer.solana.com/address/ADWfCjCMFrWxh6V3eNc5KVqzitXHqpZuaW21oSqTS4AY?cluster=devnet) |
-| Settled rounds by outcome | SOL 33 Up / 42 Down, BTC 9 / 7, ETH 7 / 9 | [/rounds](https://strike-phi-sooty.vercel.app/rounds) |
+| Markets created by Strike (`initialize_market`) | **131**: 56 hourly, 61 fifteen-minute, 13 volatility, 1 level round | [`/api/board`](https://strike-phi-sooty.vercel.app/api/board) lists every round with its pm-AMM market |
+| Markets resolved from Pyth (`resolve_market`) and recycled | **126** (the other 5 are open now) | Same endpoint, `status: "recycled"` |
+| Liquidity deposited into pm-AMM pools (`deposit_liquidity`) | **About 6,550 mUSDC** (131 markets × 50 mUSDC seed) | Seed size in [`deployments/devnet.json`](deployments/devnet.json); every open transaction moves it |
+| Swaps through Strike (`swap`) | **79** trades from 10 counted wallets — 2 external wallets traded before 9 Dec, then 8 project-funded devnet test wallets were created on 8–9 Dec to exercise buy/sell/claim end to end (52 of the 79 trades are one such test wallet). Team/keeper trades are counted apart by `/api/stats` (3 more) | [`/api/stats`](https://strike-phi-sooty.vercel.app/api/stats), with each signature |
+| Swap volume | **28.60 mUSDC** | Same endpoint |
+| Fees generated on the pm-AMM | **0.40 mUSDC** to the Strike treasury (the market creator's 1%) and the same again to the pm-AMM protocol | Treasury USDC account [`ADWfCj…`](https://explorer.solana.com/address/ADWfCjCMFrWxh6V3eNc5KVqzitXHqpZuaW21oSqTS4AY?cluster=devnet) |
+| Settled rounds by outcome | SOL 44 Up / 46 Down, BTC 11 / 7, ETH 9 / 9 | [/rounds](https://strike-phi-sooty.vercel.app/rounds) |
 
 The honest reading: the **supply side** is proven. Strike has run a pm-AMM market every hour and
-every 15 minutes for more than two days, with no one quoting, resolving or cleaning up by hand. The
-**demand side** is early: a handful of wallets have traded so far. The distribution channels are built
+every 15 minutes since 6 December, with no one quoting, resolving or cleaning up by hand. The
+**demand side** is early and mostly self-tested: before 9 December, 2 external wallets had traded
+(10 swaps, 16.88 mUSDC); the 8 test wallets since then prove the flow from fresh wallets but are not
+organic users, and the README says so wherever the count appears. The distribution channels are built
 (every round is a Blink on X, an MCP server lets AI agents trade, a hedge page lets Phoenix perp traders
 offset a position), and the next step is putting them in front of traders.
 
@@ -155,7 +175,7 @@ Why it beats the alternatives for hourly markets:
 
 | Option | What goes wrong for a new market every hour | What the pm-AMM does instead |
 |---|---|---|
-| **Order book** | Needs a market maker quoting both sides of each market, all hour, every hour: 121 order books so far, most of them empty at 3 a.m. | One deposit gives a pool that quotes any size, at any time, from the first second |
+| **Order book** | Needs a market maker quoting both sides of each market, all hour, every hour: 131 order books so far, most of them empty at 3 a.m. | One deposit gives a pool that quotes any size, at any time, from the first second |
 | **Constant product (x·y=k)** | Liquidity is spread evenly across prices, and the LP is almost certain to lose everything at expiry, as the token goes to 0 or 1 | Liquidity sits around 50%, where hourly markets trade; the LP's expected loss is a constant fraction of the pool's value |
 | **LMSR** | One fixed liquidity parameter per market; the subsidy is a sunk cost, and outside LPs cannot join | A real LP position: the treasury deposits, earns the creator fee and claims the residual at the end |
 | **Parimutuel** | No price until the close, no way to sell before the end, and a late bet can swing the payout | A live price that is the probability, and you can sell back to the pool until 5 seconds before the close |
@@ -637,6 +657,16 @@ nothing else to trade ([`app/lib/faucet.ts`](app/lib/faucet.ts)).
 
 Full reference with data flow, retries and fallbacks: [INTEGRATIONS.md](INTEGRATIONS.md).
 
+## Built during this hackathon
+
+The repo history starts with the scaffold commit `0d04f99` on 6 December 2026 and runs to the
+calibration fix `ce855f6` on 9 December 2026 — **200+ commits**, in small steps inside the event window
+(verify: `git log --reverse --format='%h %ad %s' --date=short | head -3` and `git rev-list --count HEAD`).
+Everything in this repo — the Anchor program, SDK, keeper, app, MCP server and tests — was written in
+that window. The only pre-existing code is credited third-party work used as libraries/protocols: the
+Predict pm-AMM (MIT, [sparkfun-labs/pm-amm](https://github.com/sparkfun-labs/pm-amm)) and Pyth feeds.
+Nothing was renamed or recycled from an earlier project.
+
 ## Run it
 
 **Use the packages without cloning.** Each [release](https://github.com/LSUDOKO/strike/releases/latest) attaches the
@@ -809,10 +839,10 @@ Every channel builds the same on-chain instructions, so every trade pays the sam
 <td width="50%"><a href="docs/pitch/Strike-pitch.pdf"><img src="docs/pitch/slide-09.jpg" alt="Traction: live, settling every hour" /></a></td>
 <td width="50%">
 
-- **121** pm-AMM markets opened by the program since 6 December
-- **116** resolved from Pyth and recycled, with **0** human resolvers
-- **About 6,050 mUSDC** of liquidity seeded into pm-AMM pools
-- **10** trades, 16.88 mUSDC of volume, 0.28 mUSDC of fees to the house
+- **131** pm-AMM markets opened by the program since 6 December
+- **126** resolved from Pyth and recycled, with **0** human resolvers
+- **About 6,550 mUSDC** of liquidity seeded into pm-AMM pools
+- **79** trades from 10 counted wallets (2 external before 9 Dec; 8 project test wallets since — see [Traction](#traction-on-the-pm-amm)), 28.60 mUSDC of volume, 0.40 mUSDC of fees to the house
 - **150** automated tests passing
 
 Full breakdown and how to check it: [Traction on the pm-AMM](#traction-on-the-pm-amm).
