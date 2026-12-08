@@ -81,6 +81,34 @@ wallet's Phoenix positions, shows what a 1% move against the position costs, and
 other side sized to pay that back if the hour closes against it. It is a downside hedge that pays on the
 price at the end of the hour, not on moves inside it.
 
+## Protect a level (open your own market)
+
+Hourly rounds ask "up or down from the start?". Level rounds ask the question a holder cares about:
+*will SOL close above $58.70 at 18:00 UTC?* Anyone can open one, for any level within 20% of the live
+price (25 bps steps), ending on any hour up to a day ahead. A SOL holder who buys Down is paid if SOL
+closes at or below the level: liquidation insurance with a known price and no counterparty to find.
+
+The opener posts a fresh Pyth price; the program sets the level from it, opens the pool at the
+model's fair price and refuses levels the pool cannot price (outside 5–95%); the treasury seeds it,
+keeping a reserve of twelve seeds; the opener pays only the rent. The keeper settles it from the
+signed Pyth price at the end hour, like any round. So Strike is an open resolver: a site, a bot or an
+agent can open a Pyth-resolved market with `POST /api/level`, the SDK's `openLevelRoundIx`, or the MCP
+tool `prepare_level_round` ([docs/api.md](docs/api.md#open-your-own-market-at-a-level)).
+
+## Be the house
+
+The treasury seeds every pool and earns 1% of every trade. The vault ([/vault](https://strike-phi-sooty.vercel.app/vault))
+lets anyone own a share of it: deposit mUSDC for shares priced at the treasury's value (idle USDC plus
+the seed in running rounds, at cost), withdraw whenever that much is idle. Once the vault exists the
+admin's treasury withdrawal is locked for good; the admin holds shares like everyone else.
+
+## Traction, read from the chain
+
+[/stats](https://strike-phi-sooty.vercel.app/stats) counts traders, trades, volume and the house's fees
+from the treasury USDC account's history, and ranks wallets by profit on settled rounds and by the
+Brier score of the prices they paid. Team, keeper and parlay trades are counted apart. A new wallet
+needs nothing else to start: the faucet sends test USDC and, if the wallet has none, devnet SOL.
+
 ## Why the pm-AMM
 
 An Up/Down round is the pm-AMM paper's model case: the outcome is the sign of a score (price minus
@@ -153,12 +181,21 @@ committed.
 | Treasury | `5Q1oELkboALkuu4B5cthvwqro8HNXwdeQv4hhWMuVZCs` |
 | Collateral (pm-AMM devnet mUSDC) | `3WQ8hCqTNwjrh8WzE2XyoZoUrd1miPcwWfMkmFPUMEWZ` |
 
+Level rounds and the vault are in the program source with their tests; they go live on devnet with the
+next program upgrade, followed at once by `init_vault`. Until then `/vault` says so and opening a level
+round fails at the program.
+
 ## Limitations
 
 - Settlement is binary at expiry, not a barrier: touching the strike during the hour does not count.
 - Rounds the keeper misses by more than two minutes are skipped, not opened late.
 - The app reads every round account on each refresh (cached for 5 s); an indexer is needed once rounds
-  number in the thousands.
+  number in the thousands. The stats page rescans the treasury's last 4,000 transactions every 10 minutes.
+- The vault prices running rounds at their seed, not their marked value, so a holder can withdraw
+  before a losing round is recycled and leave the loss to the others. Changing the seed size while
+  rounds run leaves the vault's `deployed` figure off by the difference until they recycle.
+- Level rounds open only where the pm-AMM can price them (5–95%), so far levels need a longer horizon.
+- The SOL faucet has no rate limit beyond the wallet's own balance; its key holds a small balance.
 
 ## Credits
 

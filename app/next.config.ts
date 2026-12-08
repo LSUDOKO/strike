@@ -13,6 +13,15 @@ const nextConfig: NextConfig = {
           { key: "Access-Control-Allow-Methods", value: "GET" },
         ],
       },
+      // Transaction builders: they return unsigned transactions, so any site or agent may ask.
+      {
+        source: "/api/:path(level|vault)",
+        headers: [
+          { key: "Access-Control-Allow-Origin", value: "*" },
+          { key: "Access-Control-Allow-Methods", value: "GET, POST" },
+          { key: "Access-Control-Allow-Headers", value: "content-type" },
+        ],
+      },
     ];
   },
   partialPrefetching: true,

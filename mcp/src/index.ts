@@ -44,4 +44,25 @@ server.tool(
   },
 );
 
+server.tool(
+  "prepare_level_round",
+  "Builds unsigned Solana transactions that open a new Strike market: will SYMBOL close above a price level at an hour you pick, up to a day ahead? The level is the live Pyth price moved by offsetPct (25 bps steps, within ±20%), the pool opens at its fair price and Pyth settles it on-chain. Any wallet can open one; it pays about 0.035 devnet SOL of rent and the treasury seeds the pool. Sign and send the transactions in order.",
+  {
+    symbol: z.enum(["SOL", "BTC", "ETH"]),
+    offsetPct: z.number().min(-20).max(20).describe("Level relative to the live price, in percent: -1 is 1% below, 0.5 is 0.5% above"),
+    hoursAhead: z.number().int().min(1).max(24).describe("Ends at the top of the hour this many hours after the current one"),
+    wallet: z.string().min(32).max(44),
+  },
+  async ({ symbol, offsetPct, hoursAhead, wallet }) => {
+    const offsetBps = Math.round((offsetPct * 100) / 25) * 25;
+    const endTs = (Math.floor(Date.now() / 3_600_000) + hoursAhead) * 3600;
+    const res = await fetch(`${BASE}/api/level`, {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ account: wallet, symbol, offsetBps, endTs }),
+    });
+    return text({ offsetBps, endTs, ...((await res.json()) as object) });
+  },
+);
+
 await server.connect(new StdioServerTransport());

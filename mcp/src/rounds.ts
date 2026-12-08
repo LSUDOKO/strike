@@ -1,5 +1,5 @@
 export interface Board {
-  rounds: { symbol: string; t0: number; endTs: number; status: string; outcome: string | null; strike: number; settle: number | null; pUp: number | null; vol?: boolean }[];
+  rounds: { symbol: string; t0: number; endTs: number; status: string; outcome: string | null; strike: number; settle: number | null; pUp: number | null; vol?: boolean; level?: number | null }[];
 }
 
 /** Band of a volatility round (VOL_BAND_BPS in the program), as a fraction. */
@@ -29,9 +29,10 @@ export function liveRounds(board: Board, prices: Record<string, { price: number 
         : cdf(m / sd);
       return {
         symbol: r.symbol,
+        ...(r.level != null && { levelOffsetPct: r.level / 100 }),
         question: r.vol
           ? `Will ${r.symbol} close more than ${BAND * 100}% away from ${r.strike} at ${new Date(r.endTs * 1000).toISOString().slice(11, 16)} UTC?`
-          : `Will ${r.symbol} close above ${r.strike} at ${new Date(r.endTs * 1000).toISOString().slice(11, 16)} UTC?`,
+          : `Will ${r.symbol} close above ${r.strike} at ${new Date(r.endTs * 1000).toISOString().slice(r.level != null ? 5 : 11, 16).replace("T", " ")} UTC?`,
         strike: r.strike,
         price,
         secsLeft,
