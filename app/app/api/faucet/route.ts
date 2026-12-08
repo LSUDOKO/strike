@@ -1,21 +1,31 @@
-import { PublicKey } from "@solana/web3.js";
+import { Connection, PublicKey } from "@solana/web3.js";
+import { dripSol } from "@/lib/faucet";
+import { rpcUrl } from "@/lib/server";
 
 const FAUCET = "https://pm-amm-devnet.vercel.app/api/faucet";
 
-// Devnet only: asks the pm-AMM faucet for test USDC for the connected wallet.
+// Devnet only: test USDC from the pm-AMM faucet, and devnet SOL for fees if the wallet has almost none,
+// so a new wallet can trade without visiting another faucet.
 export async function POST(request: Request) {
   const { wallet } = (await request.json().catch(() => ({}))) as { wallet?: string };
+  let owner: PublicKey;
   try {
-    if (!wallet || !PublicKey.isOnCurve(new PublicKey(wallet))) throw new Error();
+    owner = new PublicKey(String(wallet));
+    if (!PublicKey.isOnCurve(owner.toBytes())) throw new Error();
   } catch {
     return Response.json({ error: "Connect a wallet first" }, { status: 400 });
   }
-  const res = await fetch(FAUCET, {
-    method: "POST",
-    headers: { "content-type": "application/json" },
-    body: JSON.stringify({ wallet }),
-  });
-  if (res.status === 429) return Response.json({ error: "The faucet allows one request per wallet at a time. Try again later." }, { status: 429 });
-  if (!res.ok) return Response.json({ error: `The faucet returned ${res.status}` }, { status: 502 });
-  return Response.json(await res.json());
+  const [usdc, sol] = await Promise.all([
+    fetch(FAUCET, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ wallet: owner.toBase58() }) }).then(
+      async (res) => (res.ok ? { ok: true } : { ok: false, status: res.status }),
+      () => ({ ok: false, status: 502 }),
+    ),
+    dripSol(new Connection(rpcUrl(), "confirmed"), owner).catch((err: Error) => ({ skipped: `the SOL transfer failed: ${err.message.slice(0, 80)}` })),
+  ]);
+  const parts = [
+    usdc.ok ? "Test USDC is on its way." : usdc.status === 429 ? "The USDC faucet allows one request per wallet at a time." : `The USDC faucet returned ${usdc.status}.`,
+    "signature" in sol && sol.signature ? "0.06 devnet SOL sent for fees." : `No SOL sent: ${sol.skipped}.`,
+  ];
+  const ok = usdc.ok || ("signature" in sol && !!sol.signature);
+  return Response.json(ok ? { message: parts.join(" "), sol: "signature" in sol ? sol.signature : undefined } : { error: parts.join(" ") }, { status: ok ? 200 : usdc.status === 429 ? 429 : 502 });
 }

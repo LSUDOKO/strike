@@ -99,10 +99,10 @@ export function TradePanel({ round, collateralMint, tradable, side, setSide, amo
 
   async function faucet() {
     if (!publicKey) return setVisible(true);
-    setStatus({ kind: "busy", text: "Requesting test USDC" });
+    setStatus({ kind: "busy", text: "Requesting test USDC and SOL" });
     const res = await fetch("/api/faucet", { method: "POST", body: JSON.stringify({ wallet: publicKey.toBase58() }) });
     const body = await res.json();
-    setStatus(res.ok ? { kind: "done", text: "Test USDC is on its way to your wallet." } : { kind: "error", text: body.error });
+    setStatus(res.ok ? { kind: "done", text: body.message } : { kind: "error", text: body.error });
   }
 
   // Refuse amounts the wallet cannot pay instead of sending a transaction that fails.
@@ -198,7 +198,7 @@ export function TradePanel({ round, collateralMint, tradable, side, setSide, amo
 
       {publicKey && balance !== null && (balance < 1 || short) && (
         <button onClick={faucet} className="text-sm font-semibold text-strike underline">
-          Get test USDC
+          Get test USDC and SOL
         </button>
       )}
       <p className="mt-3 text-xs leading-relaxed text-muted">

@@ -48,6 +48,6 @@ export function explainError(err: unknown): string {
   if (/SlippageExceeded|0x1777|"Custom":6007/i.test(text)) return "The price moved before your order landed. Try again.";
   if (/MarketExpired|0x1772|"Custom":6002/i.test(text)) return "This round has closed for trading.";
   if (/MarketNotResolved|0x1771|"Custom":6001/i.test(text)) return "This round has not settled yet. Claims open once it settles.";
-  if (/Attempt to debit an account but found no record/i.test(text)) return "Your wallet has no devnet SOL for fees.";
+  if (/Attempt to debit an account but found no record/i.test(text)) return "Your wallet has no devnet SOL for fees. Use Get test USDC and SOL below.";
   return text.length > 160 ? `${text.slice(0, 160)}…` : text;
 }
