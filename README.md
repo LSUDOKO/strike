@@ -23,11 +23,18 @@ and resolves the market, so no person or vote decides the result.
 [![Deployed](https://img.shields.io/badge/app-live-0b8a5f?logo=vercel)](https://strike-phi-sooty.vercel.app)
 
 **[Open the app](https://strike-phi-sooty.vercel.app)** ·
+**[Pitch video](https://youtu.be/qvw_lM6aHa0)** ·
+**[Demo video](https://youtu.be/Y6WQn2zUW8o)** ·
 **[Walkthrough](#walkthrough)** ·
 **[Architecture](#architecture)** ·
 **[Judges' guide](JUDGES.md)** ·
 **[Tests](TESTING.md)** ·
 **[Security](SECURITY.md)**
+
+| Pitch (2 min) | Product demo (2 min) |
+|:---:|:---:|
+| [![Strike pitch video](https://img.youtube.com/vi/qvw_lM6aHa0/hqdefault.jpg)](https://youtu.be/qvw_lM6aHa0) | [![Strike product demo video](https://img.youtube.com/vi/Y6WQn2zUW8o/hqdefault.jpg)](https://youtu.be/Y6WQn2zUW8o) |
+| The problem, the market and the business, from the builder | The app end to end: the board, settlement, the vault, Blinks |
 
 <img src="docs/media/brand/stats.png" alt="100+ rounds settled on-chain, 0 human resolvers, 3 assets hourly and 15-minute, 972 mUSDC in the house vault" width="100%" />
 

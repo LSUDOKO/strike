@@ -3,6 +3,8 @@
 Every claim in the README, where it lives in the code, and how to check it. A row is added only when
 the feature works. Transaction links open the Solana Explorer on devnet.
 
+Videos: [pitch](https://youtu.be/qvw_lM6aHa0) (2 min) and [product demo](https://youtu.be/Y6WQn2zUW8o) (2 min).
+
 The SOL round of 6 Dec 2026, 10:00–11:00 UTC, is followed through its whole life below.
 
 | Claim | Code | Verify |
