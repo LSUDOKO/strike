@@ -43,4 +43,6 @@ The SOL round of 6 Dec 2026, 10:00–11:00 UTC, is followed through its whole li
 | A new wallet needs no SOL from elsewhere: the faucet sends 0.06 devnet SOL to wallets under 0.03 | `app/lib/faucet.ts`, `app/app/api/faucet/route.ts` | A fresh wallet through the production faucet: [0.06 SOL sent](https://explorer.solana.com/tx/3uqzSGbR7CMd5fq2yX2qQo5X7Dt5fzqkYdLk3rjcPnonYNoJ525cZMoXSGGszNMysYuxVihcuQJVRKsYdrevWKZA?cluster=devnet); a second request is refused because the wallet now has SOL |
 | The Hermes API key never reaches the browser | `app/app/api/prices/route.ts` | `grep -r PYTH_API_KEY app/components app/lib/hooks.ts` finds nothing |
 
-Test suites (150 tests, all passing on 8 December 2026; see [TESTING.md](TESTING.md)): `cargo test -p strike` (78), `pnpm -F @strike/sdk test` (27), `pnpm -F @strike/keeper test` (25), `pnpm -F @strike/app test` (17), `pnpm -F @strike/mcp test` (3).
+| Anyone can re-derive a round's result from its two Pyth prices, with no trust in the app | `sdk/src/fair.ts` `expectedOutcome` (mirrors `oracle.rs`: tie is Down, vol band strict) | `./scripts/verify.sh` (one command: program resolves, stats/board read from chain, `expectedOutcome` spot-checks, SDK+app tests) or `pnpm -F @strike/sdk test` (`fair.test.ts`) |
+
+Test suites (152 tests; program suite run 8 December 2026, SDK/app re-run 9 December 2026 — see [TESTING.md](TESTING.md)): `cargo test -p strike` (78), `pnpm -F @strike/sdk test` (29), `pnpm -F @strike/keeper test` (25), `pnpm -F @strike/app test` (17), `pnpm -F @strike/mcp test` (3).

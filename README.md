@@ -17,7 +17,8 @@ and a disputed vote can freeze a $7M market's payout ([The problem](#the-problem
 both:** the pm-AMM quotes every round automatically, and a verified Pyth price settles it on-chain.
 Delete the pm-AMM and there is no pool, price, trade or payout; delete Pyth and no round can resolve.
 
-**Verify in 30 seconds, no keys needed:** `curl -s https://strike-phi-sooty.vercel.app/api/stats | jq '{traders, trades, volume, fees}'`
+**Verify in 30 seconds, no keys needed:** `./scripts/verify.sh` (program resolves, stats/board from
+chain, outcome re-derivation, tests), or directly: `curl -s https://strike-phi-sooty.vercel.app/api/stats | jq '{traders, trades, volume, fees}'`
 reads traders, trades, volume and fees from the treasury's on-chain history; `/api/board` lists every
 round with its pm-AMM market. Every claim below maps to code and a transaction in the
 [claim → evidence matrix](JUDGES.md).
@@ -26,7 +27,7 @@ round with its pm-AMM market. Every claim below maps to code and a transaction i
 
 [![CI](https://github.com/LSUDOKO/strike/actions/workflows/ci.yml/badge.svg)](https://github.com/LSUDOKO/strike/actions/workflows/ci.yml)
 [![Release](https://img.shields.io/github/v/release/LSUDOKO/strike?color=e544bd)](https://github.com/LSUDOKO/strike/releases/latest)
-[![Tests](https://img.shields.io/badge/tests-150%20passing-0b8a5f)](TESTING.md)
+[![Tests](https://img.shields.io/badge/tests-152%20passing-0b8a5f)](TESTING.md)
 [![License: MIT](https://img.shields.io/badge/license-MIT-8f72ea)](LICENSE)
 [![Solana devnet](https://img.shields.io/badge/Solana-devnet-e544bd?logo=solana&logoColor=white)](https://explorer.solana.com/address/7Gc2s5TxfGmceUV3JjhMKesCpChkEVSmDE3QqUzEcy8d?cluster=devnet)
 [![Anchor](https://img.shields.io/badge/Anchor-1.2-0e0f14)](programs/strike)
@@ -124,7 +125,7 @@ Videos: [pitch](https://youtu.be/qvw_lM6aHa0) and [product demo](https://youtu.b
 | **Why the pm-AMM** | An Up/Down round is the textbook case of the paper's model: the score is the price minus the strike | [Why the pm-AMM](#why-the-pm-amm-and-not-something-else) |
 | **Narrative** | The most-traded format in prediction markets (short crypto Up/Down calls), with no human resolver | [Why it matters now](#why-it-matters-now) |
 | **Depth of integration** | 6 pm-AMM instructions called by CPI from the Strike program, plus the SDK. Strike is the Pyth resolver the pm-AMM docs list as missing | [Integration depth](#how-deep-the-integration-goes) |
-| **Product today** | Live app, keeper running every hour and every 15 minutes, 150 passing tests | [Product today](#what-works-today) |
+| **Product today** | Live app, keeper running every hour and every 15 minutes, 152 passing tests | [Product today](#what-works-today) |
 | **Standalone potential** | Earns the creator half of every swap fee; outside LPs can own the house through the vault | [Standalone potential](#standalone-potential) |
 
 ### Product and technical rubric evidence
@@ -140,7 +141,7 @@ Solana & SDK depth), plus their checklist items, answered where a judge looks fo
 | Demo & pitch | Live app linked above (board/stats readable logged out; trading signs with a wallet); pitch and demo videos are 2 minutes each, product shown end to end — [Walkthrough](#walkthrough) |
 | Deployment & verification | Program `7Gc2s5TxfGmceUV3JjhMKesCpChkEVSmDE3QqUzEcy8d` deployed on devnet and resolving (explorer link in badges); every round open→settle→recycle→claim linked in [Contracts and transactions](#contracts-and-transactions-step-by-step); verify commands under [Traction](#traction-on-the-pm-amm) |
 | Program address given; address resolves to a deployed program; repo contains the program source | Devnet deployment table ([Devnet deployment](#devnet-deployment)); source in [`programs/strike`](programs/strike), MIT-licensed (badge above) |
-| Repo & code | [Claim → evidence matrix](JUDGES.md) — each claim to a file/symbol and a test or transaction; [TESTING.md](TESTING.md) (150 tests, commands to re-run) |
+| Repo & code | [Claim → evidence matrix](JUDGES.md) — each claim to a file/symbol and a test or transaction; [TESTING.md](TESTING.md) (152 tests, commands to re-run) |
 | Solana & SDK depth | 21 Anchor instructions, CPI into the pm-AMM (see [Integration depth](#how-deep-the-integration-goes)), Pyth receiver verification in [`oracle.rs`](programs/strike/src/oracle.rs), SDK in [`sdk/`](sdk). Removing Solana breaks custody of the treasury and every settlement |
 | Serves a specific community and explains the local need | The global Solana retail trading community, per [Who it serves](#the-problem), with the off-hours quoting need and sourced market sizes ($44B 2025 prediction volume; $121B Q3 2025 Solana perps) |
 | Early user feedback, traction or building in public is evidenced | Traction table above (honest about test wallets vs. the 2 external wallets); building in public = dated commit history 6–9 Dec 2026, 200+ commits ([Built during this hackathon](#built-during-this-hackathon)) and tagged [releases](https://github.com/LSUDOKO/strike/releases). No user-feedback quotes exist yet, so none are shown |
@@ -185,7 +186,7 @@ the Strike treasury as creator ([`app/lib/stats.ts`](app/lib/stats.ts)).
   ([buy then sell, step 4](#contracts-and-transactions-step-by-step)) — a 0.000009 mUSDC difference.
 - **Supply cadence with no manual quoting or resolving:** 131 markets created, 126 resolved from Pyth and
   recycled, 5 open — recount with the two `curl` commands above.
-- **Test suite:** 150 automated tests (78 program, 72 TypeScript), commands and last-run date in
+- **Test suite:** 152 automated tests (78 program, 74 TypeScript), commands and last-run date in
   [TESTING.md](TESTING.md); re-run with `cargo test -p strike` and `pnpm -r test`.
 
 ### Why the pm-AMM, and not something else
@@ -263,7 +264,7 @@ All of this runs on devnet now, end to end, at [strike-phi-sooty.vercel.app](htt
   close.
 - Big move, Levels, Let it ride (on-chain parlays), Hedge (Phoenix positions), Be the house (the vault),
   Blinks and the MCP server all trade on the same pm-AMM pools.
-- 150 automated tests pass; the 61 program integration tests run against the real pm-AMM binary ([TESTING.md](TESTING.md)).
+- 152 automated tests pass; the 61 program integration tests run against the real pm-AMM binary ([TESTING.md](TESTING.md)).
 
 ### Standalone potential
 
@@ -333,6 +334,27 @@ resolve it the way the Pyth price says.
 The price rule is strict: a Pyth update is accepted for a time `ts` only if it is fully verified, for the
 round's feed, and satisfies `prev_publish_time < ts <= publish_time`. Exactly one update meets that, so
 neither the opener nor the settler can pick a better price.
+
+## What is new here
+
+The *format* (hourly Up/Down) is proven, not novel — the novelty is the mechanism underneath it:
+
+1. **The program is the resolver the pm-AMM is missing.** Strike's treasury PDA owns every market and
+   drives its full life by CPI (create, seed, resolve, recycle, claim residual) — no person, multisig or
+   vote can pick an outcome ([Integration depth](#how-deep-the-integration-goes)).
+2. **Exactly one Pyth update can settle a round.** A price counts for time `ts` only if fully verified
+   with `prev_publish_time < ts <= publish_time`, so neither opener nor settler can shop for a better
+   price; late opens past 120 s are rejected outright ([How a round works](#how-a-round-works)).
+3. **Pools open at the model's fair price, not 50%.** Given a fresh spot update, the Gaussian price for
+   the move since the strike seeds the pool, so the first trader gets no free arbitrage
+   ([`open_price_bps`](programs/strike/src/oracle.rs)).
+4. **Anyone can re-derive any result.** The SDK's `expectedOutcome` recomputes the winner from the two
+   Pyth prices alone (tie = Down; vol band strict), and `./scripts/verify.sh` checks the program
+   resolves, reads traction/rounds from chain, spot-checks that rule and runs the test suites — no keys,
+   no trust in the app.
+
+Deletes cleanly in the other direction too: take the pm-AMM away and there is no product left (see
+[Why each integration is load-bearing](#built-for-this-hackathon)).
 
 ## Walkthrough
 
@@ -731,7 +753,7 @@ Requirements: Rust 1.97 (pinned), Solana CLI 4, Anchor 1.2, Node 22, pnpm 11, a 
 ```sh
 pnpm install
 anchor build && cargo test -p strike   # the program and its 78 tests
-pnpm -r test                           # sdk, keeper, mcp and app: 72 tests
+pnpm -r test                           # sdk, keeper, mcp and app: 74 tests
 
 # keeper on devnet; KEEPER_KEYPAIR defaults to ~/.config/solana/id.json
 PYTH_API_KEY=... pnpm -F @strike/keeper start
@@ -894,7 +916,7 @@ Every channel builds the same on-chain instructions, so every trade pays the sam
 - **126** resolved from Pyth and recycled, with **0** human resolvers
 - **About 6,550 mUSDC** of liquidity seeded into pm-AMM pools
 - **79** trades from 10 counted wallets (2 external before 9 Dec; 8 project test wallets since — see [Traction](#traction-on-the-pm-amm)), 28.60 mUSDC of volume, 0.40 mUSDC of fees to the house
-- **150** automated tests passing
+- **152** automated tests passing
 
 Full breakdown and how to check it: [Traction on the pm-AMM](#traction-on-the-pm-amm).
 

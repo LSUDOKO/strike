@@ -1,4 +1,22 @@
 import { normalCdf } from "./pmAmm.js";
+import { VOL_BAND_BPS } from "./constants.js";
+
+export type RoundOutcome = "up" | "down" | "moves" | "stays";
+
+/**
+ * Re-derives a round's outcome from its strike and close prices alone, mirroring the program
+ * (`oracle.rs`): directional rounds pay Up only when the close is strictly above the strike
+ * (a tie is Down); volatility rounds pay Moves only when the close moved strictly more than
+ * the band either way. Anyone can recompute a result from the two Pyth prices on `/api/board`
+ * and check it against the on-chain outcome — no trust in the app required.
+ */
+export function expectedOutcome(strike: number, settle: number, kind: "direction" | "volatility" = "direction"): RoundOutcome | null {
+  if (!Number.isFinite(strike) || !Number.isFinite(settle) || !(strike > 0)) return null;
+  // The program compares integers exactly; floats need an epsilon so an exactly-on-band
+  // close (40.000000000004 bps in binary) still counts as Stays, as on-chain.
+  if (kind === "volatility") return (Math.abs(settle - strike) / strike) * 10_000 > VOL_BAND_BPS + 1e-7 ? "moves" : "stays";
+  return settle > strike ? "up" : "down";
+}
 
 /** Standard deviation of hourly log returns from a series of hourly prices, oldest first. */
 export function hourlyVol(prices: number[]): number | null {

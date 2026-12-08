@@ -1,12 +1,13 @@
 # Testing
 
-Strike has 150 automated tests across the program and the four TypeScript packages. All of them pass on
+Strike has 152 automated tests across the program and the four TypeScript packages. All of them pass on
 the commit this file was written against, and CI runs them on every push to `main`
 ([CI workflow](.github/workflows/ci.yml), [runs](https://github.com/LSUDOKO/strike/actions/workflows/ci.yml)).
 
 ## Last run
 
-Run locally on 8 December 2026 (Linux, Rust 1.97, Node 22, pnpm 11).
+Run locally on 8 December 2026 (Linux, Rust 1.97, Node 22, pnpm 11); SDK suite re-run 9 December 2026
+after adding `expectedOutcome` (27 → 29 tests), app suite re-run the same day (17 pass).
 
 | Suite | Command | Files | Tests | Result |
 |---|---|---|---|---|
@@ -20,11 +21,11 @@ Run locally on 8 December 2026 (Linux, Rust 1.97, Node 22, pnpm 11).
 | Program: level rounds | `--test level_rounds` | `tests/level_rounds.rs` | 6 | pass |
 | Program: parlays | `--test parlay` | `tests/parlay.rs` | 8 | pass |
 | Program: vault | `--test vault` | `tests/vault.rs` | 6 | pass |
-| SDK | `pnpm -F @strike/sdk test` | 6 files | 27 | pass |
+| SDK | `pnpm -F @strike/sdk test` | 6 files | 29 | pass |
 | Keeper | `pnpm -F @strike/keeper test` | 3 files | 25 | pass |
 | MCP server | `pnpm -F @strike/mcp test` | 1 file | 3 | pass |
 | App | `pnpm -F @strike/app test` | 4 files | 17 | pass |
-| **Total** | | | **150** | **all pass** |
+| **Total** | | | **152** | **all pass** |
 
 Lint, type checks and the production build of the app run in CI as well (`pnpm -F <pkg> lint`,
 `pnpm -F @strike/app build`).
