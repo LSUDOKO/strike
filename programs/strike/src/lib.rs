@@ -14,6 +14,19 @@ pub use state::*;
 
 declare_id!("7Gc2s5TxfGmceUV3JjhMKesCpChkEVSmDE3QqUzEcy8d");
 
+// Read by Solana Explorer and security tooling from the deployed program.
+#[cfg(not(feature = "no-entrypoint"))]
+solana_security_txt::security_txt! {
+    name: "Strike",
+    project_url: "https://strike-phi-sooty.vercel.app",
+    contacts: "link:https://github.com/LSUDOKO/strike/security/advisories/new",
+    policy: "https://github.com/LSUDOKO/strike/blob/main/SECURITY.md",
+    preferred_languages: "en",
+    source_code: "https://github.com/LSUDOKO/strike",
+    auditors: "None: internal review only, see SECURITY.md",
+    acknowledgements: "Devnet test deployment with test USDC only"
+}
+
 // CPI bindings generated from the vendored pm-AMM IDL (idls/pm_amm.json).
 declare_program!(pm_amm);
 

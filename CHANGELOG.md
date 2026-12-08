@@ -3,6 +3,10 @@
 Built during the Solana Perps and Prediction Markets hackathon, 6–8 December 2026. Dates are UTC; the
 full history is in `git log`.
 
+## 2026-12-09: Security contact
+
+- **Program:** embeds `security.txt` (contact, policy, source). Program space extended by 10 KB to fit; no behaviour change, 78 program tests pass.
+
 ## 2026-12-08: Levels, the house vault and a redesign
 
 - **Program:** level rounds at a chosen price, settled from Pyth (`open_level_round`,

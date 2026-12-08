@@ -712,6 +712,9 @@ secret is committed. Running the keeper and app in production, costs and admin t
 | Vault (opened 8 Dec 2026, 12:38 UTC) | [`8qJsML5Arb8d4VzBca2VHBJzrMBqhWN9yGCP7HohMW6`](https://explorer.solana.com/address/8qJsML5Arb8d4VzBca2VHBJzrMBqhWN9yGCP7HohMW6?cluster=devnet) |
 | Vault share mint (6 decimals) | [`8biEdhQD1qEgNXquc4qehSRGgn7NpUpkfmTdvL3pbZGN`](https://explorer.solana.com/address/8biEdhQD1qEgNXquc4qehSRGgn7NpUpkfmTdvL3pbZGN?cluster=devnet) |
 
+The program embeds a [`security.txt`](https://github.com/LSUDOKO/strike/blob/main/programs/strike/src/lib.rs) (contact, policy and source code), which Solana Explorer shows on the program page.
+The upgrade authority is a single key on devnet; see [SECURITY.md](SECURITY.md).
+
 One round followed from open to claim, with every transaction linked: [JUDGES.md](JUDGES.md).
 
 ## Security and trust
