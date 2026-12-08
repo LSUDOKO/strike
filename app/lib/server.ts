@@ -148,3 +148,17 @@ function toTxLike(signature: string, tx: ParsedTransactionWithMeta): TxLike {
     post: balances(tx.meta?.postTokenBalances),
   };
 }
+
+/** Every feed's Pyth price at one past second. A past price never changes, so it is cached for good. */
+export async function pricesAt(ts: number): Promise<Record<string, number>> {
+  "use cache";
+  cacheLife("max");
+  const key = process.env.PYTH_API_KEY;
+  if (!key) throw new Error("PYTH_API_KEY is not set on the server");
+  const ids = Object.values(FEEDS).map((f) => `ids[]=${f}`).join("&");
+  const res = await fetch(`${HERMES_URL}/v2/updates/price/${ts}?${ids}&parsed=true`, { headers: { Authorization: `Bearer ${key}` } });
+  if (!res.ok) throw new Error(`Pyth Hermes returned ${res.status}`);
+  const body = (await res.json()) as { parsed: { id: string; price: { price: string; expo: number } }[] };
+  const bySymbol = Object.fromEntries(Object.entries(FEEDS).map(([s, f]) => [f, s]));
+  return Object.fromEntries(body.parsed.map((p) => [bySymbol[p.id], Number(p.price.price) * 10 ** p.price.expo]));
+}
