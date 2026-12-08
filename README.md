@@ -29,6 +29,7 @@ and resolves the market, so no person or vote decides the result.
 **[Demo video](https://youtu.be/Y6WQn2zUW8o)** ·
 **[Pitch deck](docs/pitch/Strike-pitch.pdf)** ·
 **[Business](#business)** ·
+**[Transactions](#contracts-and-transactions-step-by-step)** ·
 **[Walkthrough](#walkthrough)** ·
 **[Architecture](#architecture)** ·
 **[Judges' guide](JUDGES.md)** ·
@@ -57,6 +58,7 @@ and resolves the market, so no person or vote decides the result.
 - [What Strike does differently](#what-strike-does-differently)
 - [Walkthrough](#walkthrough)
 - [How a round works](#how-a-round-works)
+- [Contracts and transactions](#contracts-and-transactions-step-by-step)
 - [Architecture](#architecture)
 - [On-chain numbers](#on-chain-numbers)
 - [Features in depth](#features-in-depth)
@@ -355,6 +357,95 @@ round's opening price.
 **Why the pm-AMM.** An Up/Down round is the pm-AMM paper's model case: the outcome is the sign of a
 score (price minus strike) that moves like a random walk. The dynamic pm-AMM shrinks liquidity as
 √(T−t), so liquidity providers lose value evenly through the hour instead of mostly at expiry.
+
+## Contracts and transactions, step by step
+
+Every address and transaction below is on Solana devnet and opens in the Solana Explorer. The example is
+one real round, **SOL, 6 December 2026, 10:00 to 11:00 UTC**, followed from its first transaction to the
+winner's payout. A full claim-by-claim table is in [JUDGES.md](JUDGES.md).
+
+### Deployed contracts
+
+| Contract | Role | Address |
+|---|---|---|
+| **Strike program** (Anchor, 21 instructions) | Owns every round, level, parlay and the vault | [`7Gc2s5Tx…Ey8d`](https://explorer.solana.com/address/7Gc2s5TxfGmceUV3JjhMKesCpChkEVSmDE3QqUzEcy8d?cluster=devnet) |
+| **Predict pm-AMM program** | The AMM every round trades on; Strike drives it by CPI | [`GV1FMGHR…N16y`](https://explorer.solana.com/address/GV1FMGHRYBjQLaghE5fnGuYCuCcpdt3GD5xEX3TwN16y?cluster=devnet) |
+| **Pyth receiver program** | Holds the verified price updates Strike reads | [`rec5EKMG…tFJ`](https://explorer.solana.com/address/rec5EKMGg6MxZYaMdyBfgwp4d5rB9T1VQH5pJv5LtFJ?cluster=devnet) |
+| **Metaplex Token Metadata** | Names each round's Up and Down tokens | [`metaqbxx…18x1s`](https://explorer.solana.com/address/metaqbxxUerdq28cj1RbAWkYQm3ybzjb6a8bt518x1s?cluster=devnet) |
+
+Accounts the Strike program owns:
+
+| Account | Address |
+|---|---|
+| Config | [`7Aj6r5Gv…3AxE`](https://explorer.solana.com/address/7Aj6r5GvHh93GUVi2izaNdt4a4Ao6xWNnRaNV5WW3AxE?cluster=devnet) |
+| Treasury (authority of every pm-AMM market) | [`5Q1oELkb…VZCs`](https://explorer.solana.com/address/5Q1oELkboALkuu4B5cthvwqro8HNXwdeQv4hhWMuVZCs?cluster=devnet) |
+| Treasury USDC account | [`ADWfCjCM…TS4Y`](https://explorer.solana.com/address/ADWfCjCMFrWxh6V3eNc5KVqzitXHqpZuaW21oSqTS4AY?cluster=devnet) |
+| House vault | [`8qJsML5A…MW6`](https://explorer.solana.com/address/8qJsML5Arb8d4VzBca2VHBJzrMBqhWN9yGCP7HohMW6?cluster=devnet) and share mint [`8biEdhQD…ZGbN`](https://explorer.solana.com/address/8biEdhQD1qEgNXquc4qehSRGgn7NpUpkfmTdvL3pbZGN?cluster=devnet) |
+| SOL asset | [`DWkgwmuv…1vAW`](https://explorer.solana.com/address/DWkgwmuvmPTXARx8EVf9Vg95qR4wTBDwbYz3WTyg1vAW?cluster=devnet) |
+| BTC asset | [`BnLtQM1m…bcts`](https://explorer.solana.com/address/BnLtQM1mG1hrs5fUhH6BTRhvMLsZp9cWAiSrD8HbcDts?cluster=devnet) |
+| ETH asset | [`BReF67KG…YEF`](https://explorer.solana.com/address/BReF67KGqUSR8cMAZRotXkPZbnXw9qFdnyYzzCyfdYEF?cluster=devnet) |
+| Collateral (devnet mUSDC) | [`3WQ8hCqT…EWZ`](https://explorer.solana.com/address/3WQ8hCqTNwjrh8WzE2XyoZoUrd1miPcwWfMkmFPUMEWZ?cluster=devnet) |
+| The example round | Round [`ARH54YPY…eiAT`](https://explorer.solana.com/address/ARH54YPYJjJTkZgJPx6gEkao9jYih1tDS8r7DdPMeiAT?cluster=devnet) and its pm-AMM market [`67VZpzev…D6st`](https://explorer.solana.com/address/67VZpzevxwTBU2UwfNxUGQNSnCvFU1hwN2ZiVwByD6st?cluster=devnet), whose authority is the treasury, not a person |
+
+### One round, transaction by transaction
+
+```mermaid
+sequenceDiagram
+    participant K as Keeper
+    participant P as Pyth receiver
+    participant S as Strike program
+    participant A as pm-AMM
+    participant T as Trader
+    K->>P: 1. Post the 10:00 price (verified)
+    K->>S: 2. open_round
+    S->>A: initialize_market + deposit_liquidity (treasury seeds 50 mUSDC)
+    T->>A: 3. Buy Up or Down (swap, 2% fee)
+    T->>A: 4. Sell back any time before the close
+    K->>P: 5. Post the 11:00 price (verified)
+    K->>S: 6. settle_round
+    S->>A: resolve_market (Up or Down, from Pyth)
+    K->>S: 7. recycle_round
+    S->>A: claim_lp_residuals (seed back to treasury)
+    T->>A: 8. claim_winnings (1 USDC per winning token)
+```
+
+| Step | What happens | Transaction | Result you can check |
+|---|---|---|---|
+| **1. Price posted** | The keeper posts the first Pyth update of the hour. It is verified on-chain | [VAA verification](https://explorer.solana.com/tx/DYqhbGwLr1GZi71HATbFBW1YWjUsR3Cp11gRjzv5FktHAkmwaVaJydD9hC9Z8v6dQqZpY3yjfGiHU9zHMKghHfu?cluster=devnet) | Strike price 59.3743, published 10:00:00 |
+| **2. Round opens** | `open_round` reads that price, creates the pm-AMM market (the treasury is its authority) and seeds it with 50 mUSDC | [open_round](https://explorer.solana.com/tx/65BkbfzP5TzRXqxhPBVqDb5T6WA8dntMCLcjfrMjbRCbnXFYcNfZH6EnugdT5GYtRKjvxJSw6YmtyR9iUgj1dc5J?cluster=devnet) | A new market and Round account; the strike is stored on-chain |
+| **3. A trader buys** | The wallet signs one swap on the pm-AMM. 2% fee: 1% to the pm-AMM, 1% to the Strike treasury | [Buy 5 mUSDC of Up](https://explorer.solana.com/tx/4QhpTCzQy4upXzQbKU5Gpo8fM4cBHm2nhGdyuEoWkQ8VqyxLj3pcbZQ4UnVsWr6gKYjng4D1GjQQ4ntam2pd5ZmD?cluster=devnet) | 9.437129 Up out, 0.05 mUSDC to the treasury, P(Up) 0.500 to 0.538 |
+| **4. A trader sells** | Any position can be sold back before the close, quoted by simulating the swap | [Buy 2 mUSDC Up](https://explorer.solana.com/tx/5ULyG7ccQri8zLLnaXA4hMZmXSu6sYVFX2msy52Uux9dAvnATzDSEbj5nt1EVJDrvsHjEBoPHwW5LoYyZkQqvnnQ?cluster=devnet), then [sell 3.854054 Up](https://explorer.solana.com/tx/3N3dkNdVMqf7VN593eHWnvy3HXzFCv9Wr1RFGc6EWPT7MargLBuDxAnS61ps9AyvySqiTy8mqewRS6WWgsNqaPfB?cluster=devnet) | Quoted 1.920791, received 1.920782 mUSDC |
+| **5. Close price posted** | The first Pyth update at or after 11:00 is posted and verified | [VAA verification](https://explorer.solana.com/tx/5qz9MCxkq6QpgU5wq2XhCELsVeN41k1UQFgSdVHrWXjPQkVKCNwufERkcenLb2ehbgCHc2P434igDPNV581TCxvu?cluster=devnet) | Close price 59.8448, published 11:00:00 |
+| **6. Settled by the program** | `settle_round` accepts only that update, computes the outcome and resolves the market. No person picks the result | [post update + settle_round](https://explorer.solana.com/tx/2zp7HWM2XjCgtb9DMbgtwEfzvw95wbHrC8e3woT4y45JJCjCx25DfYSUjJRFG2CGbLwmjLGU7x2BiYeYA54n1Qf3?cluster=devnet) | 59.8448 > 59.3743, so **Up** |
+| **7. Recycled** | `recycle_round` returns the seed's remainder and fees to the treasury, ready for the next round | [recycle_round](https://explorer.solana.com/tx/5JqwVnhy1guDHS226r1Ri5MRbwJwd8dzqMHivmkz7Puw1Kx3HmYcALjpQnoVmojSznv8TpdcLHswPYojcqi37Jx5?cluster=devnet) | Treasury USDC back up |
+| **8. Winner claims** | 1 USDC for each winning token, even after the recycle | [claim_winnings](https://explorer.solana.com/tx/22SfFJEidRnWjgDJam7b5MkLrZXTouxmMbCd8EWkwzpYa9HMN1QThnMartqof3DR8E1aoFAuv61sq3uZRcxRUpaS?cluster=devnet) | 9.437129 mUSDC paid for 9.437129 Up tokens |
+
+### Other transactions on devnet
+
+| What | Transactions |
+|---|---|
+| **Trade through the app** (connect, buy, sell, claim) | [buy 3 mUSDC Up](https://explorer.solana.com/tx/5FPtmDy6KkAYtqw1QF8eu3rBzo61Sz3riAjgGTBnvfbdXFggWdvQtJeKdQWb92iGm7ggY7WBV5aGUvUCdrTsxmxn?cluster=devnet), [sell 5.64 Up](https://explorer.solana.com/tx/59jLi8gX7pLokYHSTNds3wLUhNhg7mEc9CfCzohZkJQGn5CpGMujXpRQPn81FoPEhK8bj1AqjxPdo1PaRXWdTNr4?cluster=devnet), [claim 3.80 mUSDC](https://explorer.solana.com/tx/519uWtADG2PKv1b3smiGtXrH4mpbn2hGtG6UQLAd2FrVCL9forvhJYgfxbSphWGUjAC6dxsKvB6f4hvBbFC9TBp4?cluster=devnet) |
+| **Bet from a Blink** | [1 mUSDC Down on ETH](https://explorer.solana.com/tx/igcCkL7RRjF4LDzaas9Y5FoNuRa3zZHvd6EwXa8BppUYbb3mmfVapquHZtcDCNkW9irrxgxzFM8gQoBmpLXYLzP?cluster=devnet), from a transaction the Blink API returned |
+| **15-minute round** (SOL 13:45 to 14:00) | [open](https://explorer.solana.com/tx/3gVZu97kg6Wirr2YPkpANCGUprvf7efQUWccxi8CHjzhvTpb9HJ7dK5AW5anjZ8aYV4tKNMZfkxdkh2qz8kweEDv?cluster=devnet), [settle](https://explorer.solana.com/tx/2CwehJ7EcrrDi8isRHJHDwNUxeW2cHVqUwkYogME9CsUutLBSEgyGnkKonhafcLLeDtxY8szgUdm2HLybrBgepxx?cluster=devnet) |
+| **Level round** (anyone opens a market at a price) | [post Pyth price](https://explorer.solana.com/tx/62x8ryDK7GWoASeDLyzhAvnypkocBo5vaZS8BNNQTaga9KoyQi8tsp9qyEd4YLYuj9wTKzmPhLMgv1VKCWS5Y1Rb?cluster=devnet), [open_level_round](https://explorer.solana.com/tx/5pnPgrRRfX9iF4p7Jd6x8sZKfaQZfWQ78tbTcSMmGj4fm27egZCM3fpzdpW2ynxrijMjVX8eT8DPwueWCVxMn9kA?cluster=devnet), [close price](https://explorer.solana.com/tx/3YmfN6pREskn6s26iC96uKMVKyEkm8szKdudSTedD1uUfYanEyhpoZ6G94YVU5hz7cG3LFVHxDSTKcmSwZwnj3p1?cluster=devnet) |
+| **Parlay** (a win buys the next hour) | [create_parlay](https://explorer.solana.com/tx/5QBtQ6uGsxqz68C7rwEKrBwLhTSmT1agnqNjvatxq5Mm3Pnv2KB8yMSDsvBUYtdWQXmBsD1WywAqtk8izsNaYw2t?cluster=devnet), [advance_parlay](https://explorer.solana.com/tx/4s5G2cpE3yBAPLcW1j4m7GisJyxEYVktHFxv2JXzsrNAsyamtd5rjwwQrFsWe5SGNcMfi8uP2daYwM7gGhiDytn4?cluster=devnet) |
+| **House vault** | [init_vault](https://explorer.solana.com/tx/4EFtkWSUxXNp53PdRCJAbD5143tcYRvnFfEdF4oN37EdTiDS19TDfdG44hpLz5M48GRQyNwXX4HrTadZKXbtTPDq?cluster=devnet), [deposit 5 mUSDC](https://explorer.solana.com/tx/2VHZ9zJ9dmMRogM2Uqbpc3zULQGJYPNPS6dwC61NeMKxenTN7bvJVeW5hHYz1FsmtweMwTfGg3gHrBjkULJHZ2P3?cluster=devnet), [withdraw 2 shares](https://explorer.solana.com/tx/dBDx5k5cWQMSW7y7P2T5hmhjvs9z9FTSVmeGLFQYbk4owqdxXuqy4519geToFdFrvEjJUZKA3bt2Che1q6maLwT?cluster=devnet) |
+| **Program upgrades** | [parlay upgrade](https://explorer.solana.com/tx/4aRbr7cxC5kYxFge1y1FFMGNwz6LCavbxoi3N616QQo3NruWw8dd3KEEk9Anat8FzSgCftVByPc277ZRqtx68ti7?cluster=devnet), [vault upgrade](https://explorer.solana.com/tx/3xsZN866NneME952iJW3UrrR3654EBbkXZsfZqEkgekXzYsFrZ1D5wLETFHirhRSn75z1ekw4L6nhgJFRKH9KgHR?cluster=devnet) |
+| **Faucet** (a new wallet gets 0.06 SOL) | [faucet transfer](https://explorer.solana.com/tx/3uqzSGbR7CMd5fq2yX2qQo5X7Dt5fzqkYdLk3rjcPnonYNoJ525cZMoXSGGszNMysYuxVihcuQJVRKsYdrevWKZA?cluster=devnet) |
+
+**Check the latest ones yourself.** Every trade pays 1% to the treasury, so the treasury USDC account's
+[history](https://explorer.solana.com/address/ADWfCjCMFrWxh6V3eNc5KVqzitXHqpZuaW21oSqTS4AY?cluster=devnet)
+lists every Strike trade, and [/api/stats](https://strike-phi-sooty.vercel.app/api/stats) lists them with signatures.
+
+### How a trader uses it
+
+1. **Open the app** and connect Phantom or Solflare. A new wallet gets free devnet SOL and test USDC from the faucet in one click.
+2. **Pick a round** (SOL, BTC or ETH, hourly or 15-minute). The board shows the question, the strike price, the time left and the pool's odds.
+3. **Choose Up or Down** and an amount. The app simulates the swap and shows the exact payout before you sign.
+4. **Sign once.** One transaction swaps your USDC for Up or Down tokens on the pm-AMM.
+5. **Hold or sell.** Sell back to the pool any time until 5 seconds before the close.
+6. **The round settles itself.** The program reads the Pyth price and resolves the market. You do nothing.
+7. **Claim.** Each winning token pays 1 USDC from the Positions page.
 
 ## Architecture
 
