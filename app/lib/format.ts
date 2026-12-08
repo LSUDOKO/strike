@@ -39,5 +39,11 @@ export function countdown(secs: number): string {
   return m > 0 ? `${m} min ${String(s).padStart(2, "0")} s` : `${s} s`;
 }
 
+/** "6 h 44 min" or "38 min": for ends hours away, where seconds are noise. */
+export function untilLong(secs: number): string {
+  const m = Math.max(0, Math.floor(secs / 60));
+  return m >= 60 ? `${Math.floor(m / 60)} h ${m % 60} min` : `${m} min`;
+}
+
 export const explorer = (address: string, kind: "address" | "tx" = "address") =>
   `https://explorer.solana.com/${kind}/${address}?cluster=devnet`;

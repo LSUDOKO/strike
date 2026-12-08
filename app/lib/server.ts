@@ -1,9 +1,10 @@
 import "server-only";
 import { cacheLife } from "next/cache";
-import { Connection, LAMPORTS_PER_SOL } from "@solana/web3.js";
+import { Connection, LAMPORTS_PER_SOL, PublicKey, type ParsedTransactionWithMeta, type TokenBalance } from "@solana/web3.js";
 import { getAccount } from "@solana/spl-token";
-import { FEEDS, HERMES_URL, StrikeClient, ata, bytesToHex, decodePmMarket, decodeSymbol, hourlyVol, pmAccounts, roundKind, upProbability } from "@strike/sdk";
+import { FEEDS, HERMES_URL, PM_AMM_PROGRAM_ID, StrikeClient, ata, bytesToHex, decodePmMarket, decodeSymbol, hourlyVol, pmAccounts, roundKind, upProbability } from "@strike/sdk";
 import type { Board, RoundView } from "./types";
+import { summarize, tradesOf, type Stats, type Trade, type TxLike } from "./stats";
 
 const STATUS = ["open", "settled", "recycled"] as const;
 const OUTCOME = [null, "up", "down"] as const;
@@ -96,4 +97,54 @@ export async function loadVols(hour: number): Promise<Record<string, number | nu
     await new Promise((r) => setTimeout(r, 300));
   }
   return Object.fromEntries(Object.entries(FEEDS).map(([symbol, feed]) => [symbol, hourlyVol(series[feed] ?? [])]));
+}
+
+/** How far back the stats read: the treasury account's most recent transactions. */
+const STATS_MAX_TXS = 4000;
+
+/** Traction and the leaderboard from the treasury USDC account's history. Cached for 10 minutes. */
+// ponytail: rescans up to STATS_MAX_TXS transactions per refresh; keep a cursor in storage (or a
+// webhook-fed table) once the history outgrows that.
+export async function loadStats(): Promise<Stats> {
+  "use cache";
+  cacheLife({ stale: 300, revalidate: 600, expire: 3600 });
+  const connection = new Connection(rpcUrl(), "confirmed");
+  const client = new StrikeClient(connection);
+  const [board, config] = await Promise.all([loadBoard(), client.fetchConfig()]);
+  const usdcMint = new PublicKey(board.collateralMint);
+  const treasuryUsdc = ata(client.treasury, usdcMint);
+
+  const signatures: string[] = [];
+  let before: string | undefined;
+  while (signatures.length < STATS_MAX_TXS) {
+    const page = await connection.getSignaturesForAddress(treasuryUsdc, { before, limit: 1000 });
+    signatures.push(...page.filter((s) => !s.err).map((s) => s.signature));
+    if (page.length < 1000) break;
+    before = page[page.length - 1].signature;
+  }
+
+  const markets = new Map(board.rounds.map((r) => [r.market, r]));
+  const ctx = { pmAmm: PM_AMM_PROGRAM_ID.toBase58(), treasury: client.treasury.toBase58(), treasuryUsdc: treasuryUsdc.toBase58(), usdcMint: usdcMint.toBase58(), markets };
+  const trades: Trade[] = [];
+  // One batch of 100 at a time: parallel batches trip the RPC's rate limit.
+  for (let i = 0; i < signatures.length; i += 100) {
+    const txs = await connection.getParsedTransactions(signatures.slice(i, i + 100), { maxSupportedTransactionVersion: 0 });
+    txs.forEach((tx, j) => tx?.meta && trades.push(...tradesOf(toTxLike(signatures[i + j], tx), ctx)));
+  }
+  const team = new Set([config?.admin.toBase58(), ...(process.env.TEAM_WALLETS ?? "").split(",")].filter((w): w is string => !!w));
+  const onCurve = (a: string) => PublicKey.isOnCurve(new PublicKey(a).toBytes());
+  return summarize(trades, markets, team, onCurve, signatures.length);
+}
+
+function toTxLike(signature: string, tx: ParsedTransactionWithMeta): TxLike {
+  const ixs = [...tx.transaction.message.instructions, ...(tx.meta?.innerInstructions ?? []).flatMap((x) => x.instructions)];
+  const balances = (list: TokenBalance[] | null | undefined) => (list ?? []).map((b) => ({ owner: b.owner, mint: b.mint, amount: b.uiTokenAmount.amount }));
+  return {
+    signature,
+    blockTime: tx.blockTime ?? null,
+    accountKeys: tx.transaction.message.accountKeys.map((k) => k.pubkey.toBase58()),
+    instructions: ixs.flatMap((ix) => ("accounts" in ix ? [{ programId: ix.programId.toBase58(), accounts: ix.accounts.map((a) => a.toBase58()) }] : [])),
+    pre: balances(tx.meta?.preTokenBalances),
+    post: balances(tx.meta?.postTokenBalances),
+  };
 }

@@ -2,7 +2,7 @@
 import { useState } from "react";
 import { VOL_BAND_BPS, fairUpProbability } from "@strike/sdk/browser";
 import { useBoard, useNow, usePrices, useVols } from "@/lib/hooks";
-import { countdown, dateHourUtc, formatPrice, hourUtc, timeUtc } from "@/lib/format";
+import { countdown, dateHourUtc, formatPrice, hourUtc, timeUtc, untilLong } from "@/lib/format";
 import { HourDial } from "./hour-dial";
 import { RoundList } from "./round-list";
 import { HedgePanel } from "./hedge-panel";
@@ -246,7 +246,7 @@ function LevelSection(props: {
                   <strong>Above {formatPrice(r.strike)}</strong> at {dateHourUtc(r.endTs)}
                 </span>
                 <span className="text-sm opacity-75">
-                  Up {r.pUp === null ? "?" : Math.round(r.pUp * 100)}% · {countdown(r.endTs - now).replace(/ \d+ s$/, "")}
+                  Up {r.pUp === null ? "?" : Math.round(r.pUp * 100)}% · {untilLong(r.endTs - now)}
                 </span>
               </button>
             ))}

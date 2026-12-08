@@ -4,7 +4,7 @@ import { VersionedTransaction } from "@solana/web3.js";
 import { useConnection, useWallet } from "@solana/wallet-adapter-react";
 import { useWalletModal } from "@solana/wallet-adapter-react-ui";
 import { LEVEL_MAX_SECS, MIN_TRADING_SECS, levelOffsets, levelOpenBps } from "@strike/sdk/browser";
-import { countdown, explorer, formatPrice, hourUtc } from "@/lib/format";
+import { explorer, formatPrice, hourUtc, untilLong } from "@/lib/format";
 import { explainError } from "@/lib/tx";
 
 interface Props {
@@ -93,7 +93,7 @@ export function LevelPanel({ symbol, price, now, roundSecs, initialOffset = -100
       >
         {ends.map((t) => (
           <option key={t} value={t}>
-            {hourUtc(t)} {new Date(t * 1000).getUTCDate() !== new Date(now * 1000).getUTCDate() ? "tomorrow" : "today"}, in {countdown(t - now).replace(/ \d+ s$/, "")}
+            {hourUtc(t)} {new Date(t * 1000).getUTCDate() !== new Date(now * 1000).getUTCDate() ? "tomorrow" : "today"}, in {untilLong(t - now)}
           </option>
         ))}
       </select>
