@@ -9,7 +9,7 @@ import { summarize, tradesOf, type StatsView, type Trade, type TxLike } from "./
 const STATUS = ["open", "settled", "recycled"] as const;
 const OUTCOME = [null, "up", "down"] as const;
 
-export const rpcUrl = () => process.env.RPC_URL ?? "https://api.devnet.solana.com";
+export const rpcUrl = () => process.env.RPC_URL || "https://api.devnet.solana.com";
 
 const toFloat = (raw: { toString(): string }, expo: number) => Number(raw.toString()) * 10 ** expo;
 
