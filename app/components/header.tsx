@@ -13,6 +13,7 @@ const NAV = [
   { href: "/portfolio", label: "Your positions" },
   { href: "/rounds", label: "Settled rounds" },
   { href: "/stats", label: "Leaderboard" },
+  { href: "/vault", label: "Be the house" },
 ];
 
 export function Header() {
