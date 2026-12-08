@@ -17,6 +17,13 @@ and a disputed vote can freeze a $7M market's payout ([The problem](#the-problem
 both:** the pm-AMM quotes every round automatically, and a verified Pyth price settles it on-chain.
 Delete the pm-AMM and there is no pool, price, trade or payout; delete Pyth and no round can resolve.
 
+**The concept, stated plainly:** the *bet* looks familiar — Up or Down on the hour — but the *market*
+is a new category. Every scaled prediction market today has a resolver: a person, a vote, or the venue.
+Strike deletes that role. The program admits exactly one signed Pyth price for the strike and exactly one
+for the close, and the outcome is arithmetic anyone can recompute (`expectedOutcome` in the SDK,
+[What is new here](#what-is-new-here)). No resolver to capture, bribe, dispute or wait for — resolution
+stops being a trust decision and becomes a verification check.
+
 **Verify in 30 seconds, no keys needed:** `./scripts/verify.sh` (program resolves, stats/board from
 chain, outcome re-derivation, tests), or directly: `curl -s https://strike-phi-sooty.vercel.app/api/stats | jq '{traders, trades, volume, fees}'`
 reads traders, trades, volume and fees from the treasury's on-chain history; `/api/board` lists every
@@ -123,7 +130,7 @@ Videos: [pitch](https://youtu.be/qvw_lM6aHa0) and [product demo](https://youtu.b
 |---|---|---|
 | **Traction** | 131 pm-AMM markets created, 126 resolved and recycled, about 6,550 mUSDC of liquidity seeded, 79 swaps from 10 wallets (2 external wallets traded before 9 Dec; 8 are project-funded devnet test wallets created to exercise the flow — disclosed, not hidden) | [Traction](#traction-on-the-pm-amm), live at [/stats](https://strike-phi-sooty.vercel.app/stats) |
 | **Why the pm-AMM** | An Up/Down round is the textbook case of the paper's model: the score is the price minus the strike | [Why the pm-AMM](#why-the-pm-amm-and-not-something-else) |
-| **Narrative** | The most-traded format in prediction markets (short crypto Up/Down calls), with no human resolver | [Why it matters now](#why-it-matters-now) |
+| **Narrative** | The most-traded format in prediction markets (short crypto Up/Down calls), rebuilt as a new category: program-resolved markets with no resolver role at all — resolution is a verification check anyone can recompute, not a decision anyone makes | [Why it matters now](#why-it-matters-now), [What is new here](#what-is-new-here) |
 | **Depth of integration** | 6 pm-AMM instructions called by CPI from the Strike program, plus the SDK. Strike is the Pyth resolver the pm-AMM docs list as missing | [Integration depth](#how-deep-the-integration-goes) |
 | **Product today** | Live app, keeper running every hour and every 15 minutes, 152 passing tests | [Product today](#what-works-today) |
 | **Standalone potential** | Earns the creator half of every swap fee; outside LPs can own the house through the vault | [Standalone potential](#standalone-potential) |
@@ -337,7 +344,18 @@ neither the opener nor the settler can pick a better price.
 
 ## What is new here
 
-The *format* (hourly Up/Down) is proven, not novel — the novelty is the mechanism underneath it:
+The *bet* (hourly Up/Down) is the most-traded format in prediction markets; the *market concept* is new.
+Today's scaled markets all carry a trusted resolver (a person, a token vote, or the venue itself), plus a
+market maker quoting every book. Strike's concept removes both roles at once:
+
+- **No resolver exists to trust.** Resolution is a verified admission rule over signed Pyth prices —
+  exactly one update can be the strike, exactly one can be the close — so the result is recomputed by
+  anyone (`expectedOutcome`), not decided by anyone.
+- **No market maker exists to recruit.** Each round is a pm-AMM pool seeded by the treasury and priced
+  by the Gaussian score the pm-AMM paper builds around; the pool quotes any size from the first second.
+- **No operator exists to run it.** Opening (within 120 s), settling and recycling are permissionless;
+  the keeper is a convenience that anyone can replace, and rounds a keeper misses are skipped, never
+  opened late.
 
 1. **The program is the resolver the pm-AMM is missing.** Strike's treasury PDA owns every market and
    drives its full life by CPI (create, seed, resolve, recycle, claim residual) — no person, multisig or
