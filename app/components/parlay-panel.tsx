@@ -76,9 +76,9 @@ export function ParlayPanel({ symbols }: { symbols: string[] }) {
   const setLeg = (i: number, leg: Partial<Leg>) => setLegs(legs.map((l, j) => (j === i ? { ...l, ...leg } : l)));
 
   return (
-    <section aria-label="Parlay" className="rounded-3xl bg-card p-6">
-      <h2 className="semiwide text-lg font-semibold">Let it ride</h2>
-      <p className="mt-2 text-sm leading-relaxed text-muted">
+    <section aria-label="Parlay" className="">
+      <h2 className="sr-only">Let it ride</h2>
+      <p className="text-[13px] leading-relaxed text-muted">
         Pick one call per hour, starting with this hour. If a call wins, the whole payout buys the next hour&rsquo;s call on-chain,
         near even odds each time, so two wins pay about four times the stake. One loss ends it.
       </p>

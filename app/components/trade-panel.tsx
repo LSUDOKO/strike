@@ -110,66 +110,90 @@ export function TradePanel({ round, collateralMint, tradable, side, setSide, amo
   const upPct = Math.round((round.pUp ?? 0.5) * 100);
   const sideLabel = sideName(round, side);
 
+  const fee = usdc > 0 ? usdc * FEE : 0;
+  const back = tokens > 0 && usdc > 0 ? tokens / usdc - 1 : 0;
+  const setPart = (f: number) => balance !== null && setAmount(String(Math.floor(balance * f * 100) / 100));
+  const part = balance ? Math.min(1, usdc / balance) : 0;
+
   return (
-    <section aria-label="Place a bet" className="rounded-3xl bg-card p-6">
-      <div role="radiogroup" aria-label="Side" className="grid grid-cols-2 gap-2">
+    <section aria-label="Place a bet">
+      <div role="radiogroup" aria-label="Side" className="grid gap-2">
         {(["up", "down"] as const).map((s) => {
           const pct = s === "up" ? upPct : 100 - upPct;
           const on = side === s;
-          const tone = s === "up" ? "border-up text-up" : "border-down text-down";
+          const fill = on ? (s === "up" ? "bg-up text-white" : "bg-down text-white") : `bg-ink ${s === "up" ? "text-[#4fd3a0]" : "text-[#ff8f80]"} hover:bg-ink/90`;
           return (
             <button
               key={s}
               role="radio"
               aria-checked={on}
               onClick={() => setSide(s)}
-              className={`rounded-2xl border-2 px-4 py-3 text-left transition-colors ${on ? `${tone} ${s === "up" ? "bg-up/8" : "bg-down/8"}` : "border-line text-muted hover:border-muted"}`}
+              className={`rounded-xl px-4 py-3 text-center transition-colors ${fill}`}
             >
-              <span className="block text-sm font-semibold">{sideName(round, s)}</span>
-              <span className="wide block text-3xl font-semibold">{pct}%</span>
+              <span className="block text-lg font-bold tracking-wide uppercase">
+                {s === "up" ? "↗" : "↘"} {sideName(round, s)}
+              </span>
+              <span className="block text-[13px] opacity-85">{pct}% probability</span>
             </button>
           );
         })}
       </div>
 
-      <label className="mt-6 block text-sm font-semibold" htmlFor="amount">
+      <label className="mt-5 block text-sm font-semibold" htmlFor="amount">
         Amount in mUSDC
       </label>
-      <div className="mt-2 flex items-center rounded-2xl border border-line bg-paper focus-within:border-strike">
-        <input
-          id="amount"
-          inputMode="decimal"
-          value={amount}
-          onChange={(e) => setAmount(e.target.value.replace(/[^0-9.]/g, ""))}
-          className="wide w-full bg-transparent px-4 py-3 text-2xl font-bold outline-none"
-        />
-        {balance !== null && (
-          <button onClick={() => setAmount(String(Math.floor(balance * 100) / 100))} className="mr-3 shrink-0 text-sm text-muted hover:text-ink">
-            Balance {formatUsdc(balance)}
+      <input
+        id="amount"
+        inputMode="decimal"
+        value={amount}
+        onChange={(e) => setAmount(e.target.value.replace(/[^0-9.]/g, ""))}
+        className="mt-2 w-full rounded-xl border border-line bg-paper px-3.5 py-2.5 text-lg font-semibold tabular-nums outline-none focus:border-strike"
+      />
+      <div className="mt-2 grid grid-cols-4 gap-2 text-sm font-semibold">
+        {["10", "50", "100"].map((v) => (
+          <button key={v} onClick={() => setAmount(v)} className={`rounded-lg border py-1.5 ${amount === v ? "border-ink" : "border-line hover:border-muted"}`}>
+            {v}
           </button>
-        )}
+        ))}
+        <button onClick={() => (publicKey ? setPart(1) : setVisible(true))} className="rounded-lg border border-line py-1.5 hover:border-muted">
+          Max
+        </button>
+      </div>
+      <input
+        type="range"
+        aria-label="Share of balance"
+        min={0}
+        max={100}
+        step={25}
+        value={Math.round(part * 100)}
+        disabled={!balance}
+        onChange={(e) => setPart(Number(e.target.value) / 100)}
+        className="mt-4 w-full accent-up disabled:opacity-40"
+      />
+      <div className="flex justify-between text-[11px] text-muted">
+        <span>0%</span>
+        <span>25%</span>
+        <span>50%</span>
+        <span>75%</span>
+        <span>100%</span>
       </div>
 
-      <p className="mt-4 text-[15px] leading-relaxed text-muted">
-        {raw > 0n ? (
-          <>
-            You get <strong className="text-ink">{formatUsdc(tokens)} {sideLabel}</strong>
-            {quote?.key === quoteKey ? "" : " (estimate)"}. If {round.symbol} closes{" "}
-            {round.vol
-              ? `${side === "up" ? "more than" : "no more than"} ${VOL_BAND_BPS / 100}% from ${formatPrice(round.strike)}`
-              : `${side === "up" ? "above" : "at or below"} ${formatPrice(round.strike)}`}{" "}
-            at {hourUtc(round.endTs)}, each pays 1 mUSDC:{" "}
-            <strong className="text-ink">{formatUsdc(tokens)} mUSDC</strong>.
-          </>
-        ) : (
-          "Enter how much to bet."
-        )}
-      </p>
+      <dl className="mt-4 grid gap-1.5 rounded-xl bg-card px-3.5 py-3 text-[13px]">
+        <Row k="Est. shares" v={raw > 0n ? `${formatUsdc(tokens)} ${sideLabel.toUpperCase()}` : "–"} hint={quote?.key === quoteKey ? "Simulated against the pool" : "Estimate; connect a wallet for an exact quote"} />
+        <Row k="Avg price per share" v={tokens > 0 ? `${(usdc / tokens).toFixed(3)} mUSDC` : "–"} />
+        <Row
+          k="Potential return"
+          v={tokens > 0 ? <span className="text-up">{`+${(back * 100).toFixed(1)}% (${formatUsdc(tokens)} mUSDC)`}</span> : "–"}
+          hint={`Each share pays 1 mUSDC if ${round.symbol} closes ${round.vol ? `${side === "up" ? "more than" : "no more than"} ${VOL_BAND_BPS / 100}% from` : side === "up" ? "above" : "at or below"} ${formatPrice(round.strike)} at ${hourUtc(round.endTs)}`}
+        />
+        <Row k="Protocol fee" v={`2% (${fee.toFixed(2)} mUSDC)`} hint="Half to the pm-AMM protocol, half to Strike's treasury, which seeds every round" />
+        {balance !== null && <Row k="Your balance" v={`${formatUsdc(balance)} mUSDC`} />}
+      </dl>
 
       <button
         onClick={buy}
         disabled={!tradable || status.kind === "busy" || short}
-        className={`mt-5 w-full rounded-full py-4 text-lg font-bold text-white transition-opacity disabled:opacity-40 ${side === "up" ? "bg-up" : "bg-down"}`}
+        className={`mt-4 w-full rounded-xl py-3.5 text-[16px] font-bold text-white transition-opacity disabled:opacity-40 ${side === "up" ? "bg-up" : "bg-down"}`}
       >
         {!publicKey
           ? "Connect wallet to bet"
@@ -182,7 +206,7 @@ export function TradePanel({ round, collateralMint, tradable, side, setSide, amo
                 : `Buy ${sideLabel}`}
       </button>
 
-      <div className="mt-4 min-h-6 text-sm" aria-live="polite">
+      <div className="mt-3 min-h-5 text-sm" aria-live="polite">
         {status.kind === "done" && (
           <p className="text-up">
             {status.text}.{" "}
@@ -201,9 +225,18 @@ export function TradePanel({ round, collateralMint, tradable, side, setSide, amo
           Get test USDC and SOL
         </button>
       )}
-      <p className="mt-3 text-xs leading-relaxed text-muted">
-        Fee 2% of the amount, half to the pm-AMM protocol and half to Strike&rsquo;s treasury, which seeds every round.
-      </p>
     </section>
+  );
+}
+
+function Row({ k, v, hint }: { k: string; v: React.ReactNode; hint?: string }) {
+  return (
+    <div className="flex justify-between gap-3">
+      <dt className="text-muted" title={hint}>
+        {k}
+        {hint && <span className="ml-1 cursor-help text-muted/70">ⓘ</span>}
+      </dt>
+      <dd className="text-right font-medium tabular-nums">{v}</dd>
+    </div>
   );
 }

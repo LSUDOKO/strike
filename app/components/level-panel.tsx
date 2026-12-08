@@ -76,9 +76,9 @@ export function LevelPanel({ symbol, price, now, roundSecs, initialOffset = -100
   };
 
   return (
-    <section aria-label="Protect a level" className="rounded-3xl bg-card p-6">
-      <h2 className="semiwide text-lg font-semibold">Protect a level</h2>
-      <p className="mt-2 text-sm leading-relaxed text-muted">
+    <section aria-label="Protect a level" className="">
+      <h2 className="sr-only">Protect a level</h2>
+      <p className="text-[13px] leading-relaxed text-muted">
         Open a round on any price near {symbol}&rsquo;s, ending on the hour up to a day ahead. Holding {symbol}? Down pays if it closes at or
         below your level, like insurance on that price.
       </p>
