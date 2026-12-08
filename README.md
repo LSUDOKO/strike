@@ -33,6 +33,7 @@ round with its pm-AMM market. Every claim below maps to code and a transaction i
 <img src="docs/media/brand/banner.png" alt="Strike: Call the hour before it closes. Hourly and 15-minute crypto Up/Down markets on Solana, settled on-chain from Pyth." width="100%" />
 
 [![CI](https://github.com/LSUDOKO/strike/actions/workflows/ci.yml/badge.svg)](https://github.com/LSUDOKO/strike/actions/workflows/ci.yml)
+[![Verified build](https://img.shields.io/badge/build-verified-0b8a5f)](https://verify-devnet.osec.io/status/7Gc2s5TxfGmceUV3JjhMKesCpChkEVSmDE3QqUzEcy8d)
 [![Release](https://img.shields.io/github/v/release/LSUDOKO/strike?color=e544bd)](https://github.com/LSUDOKO/strike/releases/latest)
 [![Tests](https://img.shields.io/badge/tests-152%20passing-0b8a5f)](TESTING.md)
 [![License: MIT](https://img.shields.io/badge/license-MIT-8f72ea)](LICENSE)
@@ -483,6 +484,28 @@ Accounts the Strike program owns:
 | ETH asset | [`BReF67KG…YEF`](https://explorer.solana.com/address/BReF67KGqUSR8cMAZRotXkPZbnXw9qFdnyYzzCyfdYEF?cluster=devnet) |
 | Collateral (devnet mUSDC) | [`3WQ8hCqT…EWZ`](https://explorer.solana.com/address/3WQ8hCqTNwjrh8WzE2XyoZoUrd1miPcwWfMkmFPUMEWZ?cluster=devnet) |
 | The example round | Round [`ARH54YPY…eiAT`](https://explorer.solana.com/address/ARH54YPYJjJTkZgJPx6gEkao9jYih1tDS8r7DdPMeiAT?cluster=devnet) and its pm-AMM market [`67VZpzev…D6st`](https://explorer.solana.com/address/67VZpzevxwTBU2UwfNxUGQNSnCvFU1hwN2ZiVwByD6st?cluster=devnet), whose authority is the treasury, not a person |
+
+### Verified build, security.txt and IDL
+
+The deployed program can be checked against this repository by anyone, without trusting us.
+
+| Check | Status | Proof |
+|---|---|---|
+| **Verified build** | ✅ Verified by OtterSec | On-chain hash `553c776b…62e5b6` equals a reproducible Docker build of this repo. [Status](https://verify-devnet.osec.io/status/7Gc2s5TxfGmceUV3JjhMKesCpChkEVSmDE3QqUzEcy8d) · [upload transaction](https://explorer.solana.com/tx/McFArp1qEsagH1yQDe9SekPyMamDjUnn5F1CEiEiYHcxbFrp4KL9uobp5xQMncE4TGvDGpSyQS2MWps48C4ZtaR?cluster=devnet) · [Explorer tab](https://explorer.solana.com/address/7Gc2s5TxfGmceUV3JjhMKesCpChkEVSmDE3QqUzEcy8d/verified-build?cluster=devnet) |
+| **security.txt** (in the binary) | ✅ Embedded | `security_txt!` in [`lib.rs`](programs/strike/src/lib.rs): contact, policy, source code |
+| **security.txt** (program metadata) | ✅ Published | Metadata account [`6STFAqJY…TBurB`](https://explorer.solana.com/address/6STFAqJYj5C6HUFn5m3KnFnWoA8bSGzs1e6GwBjTBurB?cluster=devnet), contents in [`security.json`](security.json) · [Explorer tab](https://explorer.solana.com/address/7Gc2s5TxfGmceUV3JjhMKesCpChkEVSmDE3QqUzEcy8d/security?cluster=devnet) |
+| **IDL** | ✅ Published on-chain | All 21 instructions · [Explorer tab](https://explorer.solana.com/address/7Gc2s5TxfGmceUV3JjhMKesCpChkEVSmDE3QqUzEcy8d/idl?cluster=devnet) |
+| **Upgrade authority** | ⚠️ Single key | [`5XPdQ…kpFqH`](https://explorer.solana.com/address/5XPdQGRroRqUycg4rCsLV5ir7owe87jLn7vDGXjkpFqH?cluster=devnet); a multisig comes before mainnet ([SECURITY.md](SECURITY.md)) |
+
+Reproduce the hash yourself (needs Docker and `cargo install solana-verify`):
+
+```sh
+solana-verify verify-from-repo -u devnet \
+  --program-id 7Gc2s5TxfGmceUV3JjhMKesCpChkEVSmDE3QqUzEcy8d \
+  https://github.com/LSUDOKO/strike --commit-hash 8751de201c84ecc6bef07e3cc5f27277b2bc5554 \
+  --library-name strike --arch v3 \
+  --base-image solanafoundation/solana-verifiable-build:4.3.0
+```
 
 ### One round, transaction by transaction
 
