@@ -20,6 +20,7 @@ import { TradePanel, type Side } from "./trade-panel";
 import { LevelPanel } from "./level-panel";
 import { PriceChart, Sparkline } from "./price-chart";
 import { isHourly, type RoundView } from "@/lib/types";
+import { Coin, ResultPill } from "./ui";
 
 /** Length of the optional short rounds (SHORT_ROUND_SECS in the program). */
 const QUARTER = 900;
@@ -631,24 +632,6 @@ function Stat({
   );
 }
 
-const COIN: Record<string, string> = {
-  SOL: "bg-gradient-to-br from-[#9945ff] to-[#14f195]",
-  BTC: "bg-[#f7931a]",
-  ETH: "bg-[#627eea]",
-};
-
-/** A small coloured disc with the asset's initial. */
-function Coin({ symbol }: { symbol: string }) {
-  return (
-    <span
-      aria-hidden
-      className={`grid h-5 w-5 shrink-0 place-items-center rounded-full text-[10px] font-bold text-white ${COIN[symbol] ?? "bg-muted"}`}
-    >
-      {symbol[0]}
-    </span>
-  );
-}
-
 /** Finished rounds of the selected market, compact. The full table lives on /rounds. */
 function Earlier({ rounds }: { rounds: RoundView[] }) {
   if (rounds.length === 0)
@@ -672,8 +655,6 @@ function Earlier({ rounds }: { rounds: RoundView[] }) {
         </thead>
         <tbody>
           {rounds.map((r) => {
-            const m = r.settle === null ? null : r.settle / r.strike - 1;
-            const up = r.outcome === "up";
             return (
               <tr key={r.round} className="border-t border-line/70">
                 <td className="px-5 py-2.5 whitespace-nowrap">
@@ -690,20 +671,7 @@ function Earlier({ rounds }: { rounds: RoundView[] }) {
                   )}
                 </td>
                 <td className="py-2.5 pr-4">
-                  {r.outcome ? (
-                    <span
-                      className={`inline-flex items-center gap-1 rounded-md px-1.5 py-0.5 font-semibold ${up ? "bg-up/10 text-up" : "bg-down/10 text-down"}`}
-                    >
-                      {up ? "▲" : "▼"} {sideName(r, up ? "up" : "down")}{" "}
-                      {m !== null && (
-                        <span className="font-normal">
-                          {formatPct(m, true)}
-                        </span>
-                      )}
-                    </span>
-                  ) : (
-                    <span className="text-muted">Open</span>
-                  )}
+                  <ResultPill round={r} />
                 </td>
                 <td className="py-2.5 pr-5 text-right whitespace-nowrap">
                   <a
