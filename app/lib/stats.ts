@@ -65,7 +65,7 @@ export interface LeaderRow {
   volume: number;
   /** USDC won or lost on settled rounds: winning tokens redeem at 1, minus what the trades cost. */
   pnl: number;
-  /** Brier score of the prices paid on settled rounds (lower is better); null under 3 trades. */
+  /** Brier score of the prices paid on settled rounds (lower is better); null until a traded round settles. */
   brier: number | null;
   settledTrades: number;
 }
@@ -144,7 +144,7 @@ export function summarize(trades: Trade[], markets: Map<string, RoundView>, team
       trades: w.trades,
       volume: w.volume / 1e6,
       pnl: w.pnl / 1e6,
-      brier: w.brier.length >= 3 ? w.brier.reduce((a, b) => a + b, 0) / w.brier.length : null,
+      brier: w.brier.length >= 1 ? w.brier.reduce((a, b) => a + b, 0) / w.brier.length : null,
       settledTrades: w.settled,
     }))
     .sort((a, b) => b.pnl - a.pnl || b.volume - a.volume);

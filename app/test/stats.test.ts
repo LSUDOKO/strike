@@ -62,7 +62,8 @@ describe("stats", () => {
       ["alice", 10],
       ["bob", -8],
     ]);
-    expect(s.leaders[0].brier).toBeNull(); // fewer than 3 settled trades
+    expect(s.leaders[0].brier).toBeCloseTo(0.25); // bought Up at 0.5 and won
+    expect(s.leaders[1].brier).toBeCloseTo(0.64); // bought Down at 0.8 and lost
     expect(s.recent[0]).toMatchObject({ wallet: "alice", side: "up" });
   });
 });

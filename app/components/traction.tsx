@@ -116,8 +116,8 @@ export function Traction() {
             <p className="mt-1 max-w-2xl text-[13px] leading-relaxed text-muted">
               Profit counts settled rounds only: winning tokens redeem at 1
               mUSDC, minus what the trades cost. Calibration is the Brier score
-              of the prices paid (0 is perfect, 0.25 is a coin flip), shown from
-              three settled trades.
+              of the prices paid (0 is perfect, 0.25 is a coin flip), shown
+              once a round you traded has settled.
             </p>
             <div className="mt-4 flex flex-wrap items-center justify-between gap-3">
               <Segmented
@@ -211,7 +211,7 @@ export function Traction() {
                         {l.brier === null ? (
                           <span
                             className="text-muted"
-                            title="Shown from three settled trades"
+                            title="Shown after the first settled trade"
                           >
                             —
                           </span>
