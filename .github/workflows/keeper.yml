@@ -1,8 +1,10 @@
 name: Keeper
 
-# Runs the keeper across every hour boundary: it starts before the hour, opens the new rounds in their
-# 120 s window, settles and recycles the old ones, then stops. A late start covers the next hour, so a
-# run can last up to about 65 minutes. Needs these repository secrets:
+# Keeps the keeper running around the clock. Each run lasts about five and a half hours (a job may
+# last six) and queues the next run as soon as it starts, so the next one takes over when it stops. The
+# hand-over happens seven minutes past a quarter hour, well clear of the 120 s window in which rounds open
+# on :00, :15, :30 and :45. The hourly schedule only restarts the chain if it ever breaks. Free on a public
+# repository; on a private one it uses about 1,440 Actions minutes a day. Needs these repository secrets:
 #   KEEPER_KEYPAIR  a funded Solana keypair file's JSON (any wallet; the keeper has no special rights)
 #   PYTH_API_KEY    Hermes API key
 #   RPC_URL         a dedicated devnet RPC (optional; the public one rate-limits)
@@ -11,6 +13,10 @@ on:
     - cron: "48 * * * *"
   workflow_dispatch:
 
+permissions:
+  contents: read
+  actions: write
+
 concurrency:
   group: keeper
   cancel-in-progress: false
@@ -18,7 +24,7 @@ concurrency:
 jobs:
   keeper:
     runs-on: ubuntu-latest
-    timeout-minutes: 75
+    timeout-minutes: 355
     steps:
       - uses: actions/checkout@v4
       - uses: pnpm/action-setup@v4
@@ -28,7 +34,11 @@ jobs:
           cache: pnpm
       - run: pnpm install --frozen-lockfile
       - run: pnpm -F @strike/sdk build
-      - name: Run until five minutes past the hour
+      - name: Queue the next run
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh workflow run keeper.yml --ref "$GITHUB_REF_NAME"
+      - name: Run for about five and a half hours
         env:
           PYTH_API_KEY: ${{ secrets.PYTH_API_KEY }}
           KEEPER_KEYPAIR_JSON: ${{ secrets.KEEPER_KEYPAIR }}
@@ -39,7 +49,7 @@ jobs:
           umask 077
           printf '%s' "$KEEPER_KEYPAIR_JSON" > "$RUNNER_TEMP/keeper.json"
           export KEEPER_KEYPAIR="$RUNNER_TEMP/keeper.json"
-          # Scheduled runs can start late; always cover the next boundary plus five minutes.
-          now=$(date +%s); stop=$(( (now / 3600 + 1) * 3600 + 300 ))
+          # Stop at the first quarter hour plus seven minutes after 5 h 30 m.
+          now=$(date +%s); t=$(( now + 19800 )); stop=$(( (t - 420 + 899) / 900 * 900 + 420 ))
           timeout --signal=TERM $(( stop - now )) pnpm -F @strike/keeper start || [ $? -eq 124 ]
           rm -f "$RUNNER_TEMP/keeper.json"
