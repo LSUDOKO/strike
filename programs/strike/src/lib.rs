@@ -21,7 +21,11 @@ declare_program!(pm_amm);
 pub mod strike {
     use super::*;
 
-    pub fn initialize_config(ctx: Context<InitializeConfig>, seed_usdc: u64, round_secs: i64) -> Result<()> {
+    pub fn initialize_config(
+        ctx: Context<InitializeConfig>,
+        seed_usdc: u64,
+        round_secs: i64,
+    ) -> Result<()> {
         instructions::initialize_config::handle_initialize_config(ctx, seed_usdc, round_secs)
     }
 
@@ -37,7 +41,13 @@ pub mod strike {
         instructions::set_asset_active::handle_set_asset_active(ctx, active)
     }
 
-    pub fn open_round(ctx: Context<OpenRound>, t0: i64, salt: u64, round_secs: i64, kind: u8) -> Result<()> {
+    pub fn open_round(
+        ctx: Context<OpenRound>,
+        t0: i64,
+        salt: u64,
+        round_secs: i64,
+        kind: u8,
+    ) -> Result<()> {
         instructions::open_round::handle_open_round(ctx, t0, salt, round_secs, kind)
     }
 
@@ -84,6 +94,23 @@ pub mod strike {
 
     pub fn recycle_round(ctx: Context<RecycleRound>, kind: u8) -> Result<()> {
         instructions::recycle_round::handle_recycle_round(ctx, kind)
+    }
+
+    pub fn open_level_round(
+        ctx: Context<OpenLevelRound>,
+        end_ts: i64,
+        offset_bps: i16,
+        salt: u64,
+    ) -> Result<()> {
+        instructions::level_round::handle_open_level_round(ctx, end_ts, offset_bps, salt)
+    }
+
+    pub fn settle_level_round(ctx: Context<SettleLevelRound>) -> Result<()> {
+        instructions::level_round::handle_settle_level_round(ctx)
+    }
+
+    pub fn recycle_level_round(ctx: Context<RecycleLevelRound>) -> Result<()> {
+        instructions::level_round::handle_recycle_level_round(ctx)
     }
 
     pub fn withdraw_treasury(ctx: Context<WithdrawTreasury>, amount: u64) -> Result<()> {

@@ -54,14 +54,28 @@ pub struct RoundSettled {
 pub fn handle_settle_round(ctx: Context<SettleRound>, kind: u8) -> Result<()> {
     let round = &ctx.accounts.round;
     require!(round.status == STATUS_OPEN, StrikeError::AlreadySettled);
-    require!(Clock::get()?.unix_timestamp >= round.end_ts, StrikeError::RoundNotEnded);
+    require!(
+        Clock::get()?.unix_timestamp >= round.end_ts,
+        StrikeError::RoundNotEnded
+    );
 
     let settle = first_price_at_or_after(&ctx.accounts.price_update, &round.feed_id, round.end_ts)?;
     // Directional: a tie resolves DOWN. Volatility: YES only strictly beyond the band.
     let up = if kind == KIND_VOLATILITY {
-        moved_beyond(settle.price, settle.expo, round.strike_price, round.strike_expo, VOL_BAND_BPS)?
+        moved_beyond(
+            settle.price,
+            settle.expo,
+            round.strike_price,
+            round.strike_expo,
+            VOL_BAND_BPS,
+        )?
     } else {
-        compare_prices(settle.price, settle.expo, round.strike_price, round.strike_expo)? == Ordering::Greater
+        compare_prices(
+            settle.price,
+            settle.expo,
+            round.strike_price,
+            round.strike_expo,
+        )? == Ordering::Greater
     };
 
     let treasury_seeds: &[&[u8]] = &[TREASURY_SEED, &[ctx.accounts.config.treasury_bump]];

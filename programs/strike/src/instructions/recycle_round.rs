@@ -76,48 +76,87 @@ pub fn handle_recycle_round(ctx: Context<RecycleRound>, _kind: u8) -> Result<()>
 
     let a = &ctx.accounts;
     let before = a.treasury_usdc.amount;
-    let treasury_seeds: &[&[u8]] = &[TREASURY_SEED, &[a.config.treasury_bump]];
-    let signer = &[treasury_seeds];
-
-    pm_amm::cpi::claim_lp_residuals(CpiContext::new_with_signer(
-        a.pm_amm_program.key(),
-        pm_amm::cpi::accounts::ClaimLpResiduals {
-            signer: a.treasury.to_account_info(),
-            market: a.pm_market.to_account_info(),
-            yes_mint: a.yes_mint.to_account_info(),
-            no_mint: a.no_mint.to_account_info(),
-            lp_position: a.lp_position.to_account_info(),
-            user_yes: a.treasury_yes.to_account_info(),
-            user_no: a.treasury_no.to_account_info(),
-            token_program: a.token_program.to_account_info(),
-        },
-        signer,
-    ))?;
-
-    pm_amm::cpi::claim_winnings(
-        CpiContext::new_with_signer(
-            a.pm_amm_program.key(),
-            pm_amm::cpi::accounts::ClaimWinnings {
-                signer: a.treasury.to_account_info(),
-                market: a.pm_market.to_account_info(),
-                collateral_mint: a.collateral_mint.to_account_info(),
-                yes_mint: a.yes_mint.to_account_info(),
-                no_mint: a.no_mint.to_account_info(),
-                vault: a.pm_vault.to_account_info(),
-                user_yes: a.treasury_yes.to_account_info(),
-                user_no: a.treasury_no.to_account_info(),
-                user_collateral: a.treasury_usdc.to_account_info(),
-                token_program: a.token_program.to_account_info(),
-            },
-            signer,
-        ),
-        0,
+    release_treasury_lp(
+        &a.pm_amm_program,
+        &a.config,
+        &a.treasury,
+        &a.pm_market,
+        &a.collateral_mint,
+        &a.yes_mint,
+        &a.no_mint,
+        &a.pm_vault,
+        &a.lp_position,
+        &a.treasury_yes,
+        &a.treasury_no,
+        &a.treasury_usdc,
+        &a.token_program,
     )?;
 
     ctx.accounts.treasury_usdc.reload()?;
     let returned_usdc = ctx.accounts.treasury_usdc.amount.saturating_sub(before);
     let round = &mut ctx.accounts.round;
     round.status = STATUS_RECYCLED;
-    emit!(RoundRecycled { feed_id: round.feed_id, t0: round.t0, returned_usdc });
+    emit!(RoundRecycled {
+        feed_id: round.feed_id,
+        t0: round.t0,
+        returned_usdc
+    });
     Ok(())
+}
+
+/// Claims the treasury's LP residuals of a resolved market and redeems the winning side into
+/// `treasury_usdc`. Shared by hourly and level rounds.
+#[allow(clippy::too_many_arguments)]
+pub(crate) fn release_treasury_lp<'info>(
+    pm_amm_program: &Program<'info, PmAmm>,
+    config: &Account<'info, Config>,
+    treasury: &SystemAccount<'info>,
+    pm_market: &UncheckedAccount<'info>,
+    collateral_mint: &Account<'info, Mint>,
+    yes_mint: &Account<'info, Mint>,
+    no_mint: &Account<'info, Mint>,
+    pm_vault: &UncheckedAccount<'info>,
+    lp_position: &UncheckedAccount<'info>,
+    treasury_yes: &Account<'info, TokenAccount>,
+    treasury_no: &Account<'info, TokenAccount>,
+    treasury_usdc: &Account<'info, TokenAccount>,
+    token_program: &Program<'info, Token>,
+) -> Result<()> {
+    let treasury_seeds: &[&[u8]] = &[TREASURY_SEED, &[config.treasury_bump]];
+    let signer = &[treasury_seeds];
+
+    pm_amm::cpi::claim_lp_residuals(CpiContext::new_with_signer(
+        pm_amm_program.key(),
+        pm_amm::cpi::accounts::ClaimLpResiduals {
+            signer: treasury.to_account_info(),
+            market: pm_market.to_account_info(),
+            yes_mint: yes_mint.to_account_info(),
+            no_mint: no_mint.to_account_info(),
+            lp_position: lp_position.to_account_info(),
+            user_yes: treasury_yes.to_account_info(),
+            user_no: treasury_no.to_account_info(),
+            token_program: token_program.to_account_info(),
+        },
+        signer,
+    ))?;
+
+    pm_amm::cpi::claim_winnings(
+        CpiContext::new_with_signer(
+            pm_amm_program.key(),
+            pm_amm::cpi::accounts::ClaimWinnings {
+                signer: treasury.to_account_info(),
+                market: pm_market.to_account_info(),
+                collateral_mint: collateral_mint.to_account_info(),
+                yes_mint: yes_mint.to_account_info(),
+                no_mint: no_mint.to_account_info(),
+                vault: pm_vault.to_account_info(),
+                user_yes: treasury_yes.to_account_info(),
+                user_no: treasury_no.to_account_info(),
+                user_collateral: treasury_usdc.to_account_info(),
+                token_program: token_program.to_account_info(),
+            },
+            signer,
+        ),
+        0,
+    )
 }

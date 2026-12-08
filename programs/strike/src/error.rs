@@ -52,4 +52,12 @@ pub enum StrikeError {
     ParlayNotLive,
     #[msg("Parlay is still live")]
     ParlayNotFinished,
+    #[msg("Level must be a non-zero multiple of 0.25% within 20% of the spot")]
+    InvalidLevel,
+    #[msg("Level rounds end on an hour boundary, more than 5 minutes and at most a day ahead")]
+    InvalidLevelEnd,
+    #[msg("At this level and horizon the fair price is outside the band the pool can open at")]
+    LevelOutOfBand,
+    #[msg("The treasury must keep a reserve for the regular rounds")]
+    TreasuryReserve,
 }

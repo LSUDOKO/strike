@@ -5,12 +5,12 @@ use pyth_solana_receiver_sdk::price_update::PriceUpdateV2;
 use crate::constants::*;
 use crate::error::StrikeError;
 use crate::oracle::{first_price_at_or_after, market_id_for, open_price_bps};
-use pyth_solana_receiver_sdk::price_update::VerificationLevel;
 use crate::pm_amm::{self, program::PmAmm};
 use crate::state::*;
+use pyth_solana_receiver_sdk::price_update::VerificationLevel;
 
 /// A spot price older than this cannot set the opening price.
-const MAX_SPOT_AGE_SECS: i64 = 30;
+pub(crate) const MAX_SPOT_AGE_SECS: i64 = 30;
 
 #[derive(Accounts)]
 #[instruction(t0: i64, salt: u64, round_secs: i64, kind: u8)]
@@ -98,22 +98,35 @@ pub struct RoundOpened {
     pub strike_publish_time: i64,
 }
 
-pub fn handle_open_round(ctx: Context<OpenRound>, t0: i64, salt: u64, round_secs: i64, kind: u8) -> Result<()> {
+pub fn handle_open_round(
+    ctx: Context<OpenRound>,
+    t0: i64,
+    salt: u64,
+    round_secs: i64,
+    kind: u8,
+) -> Result<()> {
     let config = &ctx.accounts.config;
     let asset = &ctx.accounts.asset;
     let now = Clock::get()?.unix_timestamp;
 
     require!(asset.active, StrikeError::AssetPaused);
     let short = round_secs == SHORT_ROUND_SECS && ctx.accounts.short_series.is_some();
-    require!(round_secs == config.round_secs || short, StrikeError::RoundLengthNotAllowed);
+    require!(
+        round_secs == config.round_secs || short,
+        StrikeError::RoundLengthNotAllowed
+    );
     require!(t0 % round_secs == 0, StrikeError::UnalignedT0);
     let vol = kind == KIND_VOLATILITY;
     require!(
-        kind == KIND_DIRECTION || (vol && round_secs == config.round_secs && ctx.accounts.vol_series.is_some()),
+        kind == KIND_DIRECTION
+            || (vol && round_secs == config.round_secs && ctx.accounts.vol_series.is_some()),
         StrikeError::KindNotAllowed
     );
     require!(now >= t0, StrikeError::RoundNotStarted);
-    require!(now - t0 <= MAX_OPEN_DELAY_SECS, StrikeError::OpenWindowClosed);
+    require!(
+        now - t0 <= MAX_OPEN_DELAY_SECS,
+        StrikeError::OpenWindowClosed
+    );
     let end_ts = t0 + round_secs;
     require!(end_ts - now > MIN_TRADING_SECS, StrikeError::RoundTooLate);
 
@@ -126,10 +139,19 @@ pub fn handle_open_round(ctx: Context<OpenRound>, t0: i64, salt: u64, round_secs
         None => 5_000,
         Some(spot) => {
             let msg = &spot.price_message;
-            require!(spot.verification_level == VerificationLevel::Full, StrikeError::NotFullyVerified);
+            require!(
+                spot.verification_level == VerificationLevel::Full,
+                StrikeError::NotFullyVerified
+            );
             require!(msg.feed_id == asset.feed_id, StrikeError::WrongFeed);
-            require!(msg.publish_time >= strike.publish_time, StrikeError::PriceTooEarly);
-            require!(now - msg.publish_time <= MAX_SPOT_AGE_SECS, StrikeError::SpotTooOld);
+            require!(
+                msg.publish_time >= strike.publish_time,
+                StrikeError::PriceTooEarly
+            );
+            require!(
+                now - msg.publish_time <= MAX_SPOT_AGE_SECS,
+                StrikeError::SpotTooOld
+            );
             open_price_bps(msg.price, msg.exponent, strike.price, strike.expo)
         }
     };
@@ -218,11 +240,15 @@ pub fn market_name(symbol: &[u8; 8], t0: i64, vol: bool) -> String {
     let (y, m, d) = civil_from_days(t0.div_euclid(86_400));
     let secs = t0.rem_euclid(86_400);
     let what = if vol { "Move" } else { "Up/Down" };
-    format!("{sym} {what} {y:04}-{m:02}-{d:02} {:02}:{:02} UTC", secs / 3600, secs % 3600 / 60)
+    format!(
+        "{sym} {what} {y:04}-{m:02}-{d:02} {:02}:{:02} UTC",
+        secs / 3600,
+        secs % 3600 / 60
+    )
 }
 
 /// Days since 1970-01-01 to (year, month, day). Howard Hinnant's algorithm.
-fn civil_from_days(z: i64) -> (i64, i64, i64) {
+pub(crate) fn civil_from_days(z: i64) -> (i64, i64, i64) {
     let z = z + 719_468;
     let era = z.div_euclid(146_097);
     let doe = z - era * 146_097;
@@ -242,9 +268,21 @@ mod tests {
     fn names_round_in_utc() {
         let mut sym = [0u8; 8];
         sym[..3].copy_from_slice(b"SOL");
-        assert_eq!(market_name(&sym, 1_796_576_400, false), "SOL Up/Down 2026-12-06 17:00 UTC");
-        assert_eq!(market_name(&sym, 0, false), "SOL Up/Down 1970-01-01 00:00 UTC");
-        assert_eq!(market_name(&sym, 951_782_400, false), "SOL Up/Down 2000-02-29 00:00 UTC");
-        assert_eq!(market_name(&sym, 1_796_576_400, true), "SOL Move 2026-12-06 17:00 UTC");
+        assert_eq!(
+            market_name(&sym, 1_796_576_400, false),
+            "SOL Up/Down 2026-12-06 17:00 UTC"
+        );
+        assert_eq!(
+            market_name(&sym, 0, false),
+            "SOL Up/Down 1970-01-01 00:00 UTC"
+        );
+        assert_eq!(
+            market_name(&sym, 951_782_400, false),
+            "SOL Up/Down 2000-02-29 00:00 UTC"
+        );
+        assert_eq!(
+            market_name(&sym, 1_796_576_400, true),
+            "SOL Move 2026-12-06 17:00 UTC"
+        );
     }
 }

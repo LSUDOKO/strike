@@ -55,7 +55,11 @@ pub struct Parlay {
 }
 
 fn direction(side: u8) -> SwapDirection {
-    if side == OUTCOME_UP { SwapDirection::UsdcToYes } else { SwapDirection::UsdcToNo }
+    if side == OUTCOME_UP {
+        SwapDirection::UsdcToYes
+    } else {
+        SwapDirection::UsdcToNo
+    }
 }
 
 #[derive(Accounts)]
@@ -124,18 +128,35 @@ pub fn handle_create_parlay(
     min_out: u64,
 ) -> Result<()> {
     let legs = feeds.len();
-    require!((2..=MAX_LEGS).contains(&legs) && sides.len() == legs, StrikeError::ParlayLegs);
-    require!(sides.iter().all(|&s| s == OUTCOME_UP || s == OUTCOME_DOWN), StrikeError::ParlayLegs);
-    require!(stake > 0 && stake <= MAX_PARLAY_STAKE, StrikeError::ParlayStake);
+    require!(
+        (2..=MAX_LEGS).contains(&legs) && sides.len() == legs,
+        StrikeError::ParlayLegs
+    );
+    require!(
+        sides.iter().all(|&s| s == OUTCOME_UP || s == OUTCOME_DOWN),
+        StrikeError::ParlayLegs
+    );
+    require!(
+        stake > 0 && stake <= MAX_PARLAY_STAKE,
+        StrikeError::ParlayStake
+    );
     let round = &ctx.accounts.round;
     let hourly = Pubkey::create_program_address(
-        &[ROUND_SEED, feeds[0].as_ref(), &t0.to_le_bytes(), &[round.bump]],
+        &[
+            ROUND_SEED,
+            feeds[0].as_ref(),
+            &t0.to_le_bytes(),
+            &[round.bump],
+        ],
         &crate::ID,
     )
     .map_err(|_| StrikeError::WrongMarket)?;
     require_keys_eq!(round.key(), hourly, StrikeError::WrongMarket);
     require!(round.status == STATUS_OPEN, StrikeError::AlreadySettled);
-    require!(Clock::get()?.unix_timestamp < round.end_ts - MIN_TRADING_SECS, StrikeError::RoundTooLate);
+    require!(
+        Clock::get()?.unix_timestamp < round.end_ts - MIN_TRADING_SECS,
+        StrikeError::RoundTooLate
+    );
 
     token::transfer(
         CpiContext::new(
@@ -286,7 +307,12 @@ pub fn handle_advance_parlay(ctx: Context<AdvanceParlay>) -> Result<()> {
 
     if round.outcome != parlay.sides[leg] {
         ctx.accounts.parlay.status = PARLAY_LOST;
-        emit!(ParlayAdvanced { parlay: parlay_key, leg: leg as u8, status: PARLAY_LOST, usdc: 0 });
+        emit!(ParlayAdvanced {
+            parlay: parlay_key,
+            leg: leg as u8,
+            status: PARLAY_LOST,
+            usdc: 0
+        });
         return Ok(());
     }
 
@@ -316,7 +342,12 @@ pub fn handle_advance_parlay(ctx: Context<AdvanceParlay>) -> Result<()> {
     let next_leg = leg + 1;
     if next_leg == ctx.accounts.parlay.legs as usize {
         ctx.accounts.parlay.status = PARLAY_WON;
-        emit!(ParlayAdvanced { parlay: parlay_key, leg: leg as u8, status: PARLAY_WON, usdc });
+        emit!(ParlayAdvanced {
+            parlay: parlay_key,
+            leg: leg as u8,
+            status: PARLAY_WON,
+            usdc
+        });
         return Ok(());
     }
 
@@ -330,10 +361,15 @@ pub fn handle_advance_parlay(ctx: Context<AdvanceParlay>) -> Result<()> {
         // An existing round proves its address with its stored bump, which costs far less than a
         // bump search; the swap after this needs the compute.
         let r = Round::try_deserialize(&mut &next.try_borrow_data()?[..])?;
-        let address = Pubkey::create_program_address(&[seeds, &[&[r.bump][..]]].concat(), &crate::ID)
-            .map_err(|_| StrikeError::WrongMarket)?;
+        let address =
+            Pubkey::create_program_address(&[seeds, &[&[r.bump][..]]].concat(), &crate::ID)
+                .map_err(|_| StrikeError::WrongMarket)?;
         require_keys_eq!(next.key(), address, StrikeError::WrongMarket);
-        require_keys_eq!(r.pm_market, ctx.accounts.next_market.key(), StrikeError::WrongMarket);
+        require_keys_eq!(
+            r.pm_market,
+            ctx.accounts.next_market.key(),
+            StrikeError::WrongMarket
+        );
         r.status == STATUS_OPEN && now <= r.t0 + PARLAY_BUY_WINDOW_SECS
     } else {
         // A missing round must still be the right address, or any empty account would force a cash-out.
@@ -344,15 +380,28 @@ pub fn handle_advance_parlay(ctx: Context<AdvanceParlay>) -> Result<()> {
     if !buyable {
         // The next round never opened, or the window passed: the parlay keeps the USDC.
         ctx.accounts.parlay.status = PARLAY_CASHED_OUT;
-        emit!(ParlayAdvanced { parlay: parlay_key, leg: leg as u8, status: PARLAY_CASHED_OUT, usdc });
+        emit!(ParlayAdvanced {
+            parlay: parlay_key,
+            leg: leg as u8,
+            status: PARLAY_CASHED_OUT,
+            usdc
+        });
         return Ok(());
     }
 
     // pm-AMM checks the mints and vault against the market but its IDL does not show that it checks
     // who owns the token accounts, so the tokens must land in the parlay's own accounts.
     let auth_key = ctx.accounts.auth.key();
-    token_account_of(&ctx.accounts.next_auth_yes, &ctx.accounts.next_yes_mint.key(), &auth_key)?;
-    token_account_of(&ctx.accounts.next_auth_no, &ctx.accounts.next_no_mint.key(), &auth_key)?;
+    token_account_of(
+        &ctx.accounts.next_auth_yes,
+        &ctx.accounts.next_yes_mint.key(),
+        &auth_key,
+    )?;
+    token_account_of(
+        &ctx.accounts.next_auth_no,
+        &ctx.accounts.next_no_mint.key(),
+        &auth_key,
+    )?;
     let side = ctx.accounts.parlay.sides[next_leg];
     let a = &ctx.accounts;
     swap(
@@ -379,7 +428,12 @@ pub fn handle_advance_parlay(ctx: Context<AdvanceParlay>) -> Result<()> {
     let p = &mut ctx.accounts.parlay;
     p.leg = next_leg as u8;
     p.t0 = next_t0;
-    emit!(ParlayAdvanced { parlay: parlay_key, leg: next_leg as u8, status: PARLAY_LIVE, usdc });
+    emit!(ParlayAdvanced {
+        parlay: parlay_key,
+        leg: next_leg as u8,
+        status: PARLAY_LIVE,
+        usdc
+    });
     Ok(())
 }
 
@@ -414,11 +468,18 @@ pub struct WithdrawParlay<'info> {
 
 /// Owner only, once the parlay has ended: pays out its USDC and closes it.
 pub fn handle_withdraw_parlay(ctx: Context<WithdrawParlay>) -> Result<()> {
-    require!(ctx.accounts.parlay.status != PARLAY_LIVE, StrikeError::ParlayNotFinished);
+    require!(
+        ctx.accounts.parlay.status != PARLAY_LIVE,
+        StrikeError::ParlayNotFinished
+    );
     let parlay_key = ctx.accounts.parlay.key();
     let amount = ctx.accounts.auth_usdc.amount;
     if amount > 0 {
-        let seeds: &[&[u8]] = &[PARLAY_AUTH_SEED, parlay_key.as_ref(), &[ctx.accounts.parlay.auth_bump]];
+        let seeds: &[&[u8]] = &[
+            PARLAY_AUTH_SEED,
+            parlay_key.as_ref(),
+            &[ctx.accounts.parlay.auth_bump],
+        ];
         token::transfer(
             CpiContext::new_with_signer(
                 ctx.accounts.token_program.key(),
@@ -487,8 +548,15 @@ fn swap<'info>(
 /// An SPL token account of `mint` owned by `owner`: read from its bytes (mint at 0, owner at 32),
 /// cheaper than deriving the associated address.
 fn token_account_of(account: &AccountInfo, mint: &Pubkey, owner: &Pubkey) -> Result<()> {
-    require_keys_eq!(*account.owner, anchor_spl::token::ID, StrikeError::WrongMarket);
+    require_keys_eq!(
+        *account.owner,
+        anchor_spl::token::ID,
+        StrikeError::WrongMarket
+    );
     let data = account.try_borrow_data()?;
-    require!(data.len() >= 64 && &data[..32] == mint.as_ref() && &data[32..64] == owner.as_ref(), StrikeError::WrongMarket);
+    require!(
+        data.len() >= 64 && &data[..32] == mint.as_ref() && &data[32..64] == owner.as_ref(),
+        StrikeError::WrongMarket
+    );
     Ok(())
 }

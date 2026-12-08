@@ -1,7 +1,7 @@
 //! 15-minute rounds: enabled per asset by the admin, and independent of the hourly round.
 mod common;
-use common::*;
 use anchor_lang::{InstructionData, ToAccountMetas};
+use common::*;
 use solana_signer::Signer;
 use strike::error::StrikeError;
 
@@ -10,12 +10,21 @@ const SHORT: i64 = strike::SHORT_ROUND_SECS;
 const SALT: u64 = 99;
 
 fn short_pda() -> anchor_lang::prelude::Pubkey {
-    anchor_lang::prelude::Pubkey::find_program_address(&[strike::SHORT_SEED, &SOL_FEED], &strike::id()).0
+    anchor_lang::prelude::Pubkey::find_program_address(
+        &[strike::SHORT_SEED, &SOL_FEED],
+        &strike::id(),
+    )
+    .0
 }
 
 fn short_round_pda(t0: i64) -> anchor_lang::prelude::Pubkey {
     anchor_lang::prelude::Pubkey::find_program_address(
-        &[strike::ROUND_SEED, &SOL_FEED, &t0.to_le_bytes(), &SHORT.to_le_bytes()],
+        &[
+            strike::ROUND_SEED,
+            &SOL_FEED,
+            &t0.to_le_bytes(),
+            &SHORT.to_le_bytes(),
+        ],
         &strike::id(),
     )
     .0
@@ -38,12 +47,23 @@ fn enable(h: &mut Harness, who: &solana_keypair::Keypair) -> litesvm::types::Tra
 }
 
 /// Opens the 15-minute SOL round at `t0`; `with_marker` passes the ShortSeries account.
-fn open_short(h: &mut Harness, t0: i64, now: i64, with_marker: bool) -> litesvm::types::TransactionResult {
+fn open_short(
+    h: &mut Harness,
+    t0: i64,
+    now: i64,
+    with_marker: bool,
+) -> litesvm::types::TransactionResult {
     h.set_time(now);
     let update = h.write_price_update(SOL_FEED, 15_000_000_000, -8, t0, t0 - 1, true);
     let (keeper, _) = h.new_user(0);
     let mut ix = h.open_round_ix_salted(&keeper.pubkey(), SOL_FEED, t0, update, SALT);
-    ix.data = strike::instruction::OpenRound { t0, salt: SALT, round_secs: SHORT, kind: strike::KIND_DIRECTION }.data();
+    ix.data = strike::instruction::OpenRound {
+        t0,
+        salt: SALT,
+        round_secs: SHORT,
+        kind: strike::KIND_DIRECTION,
+    }
+    .data();
     let hourly = round_pda(&SOL_FEED, t0);
     for a in ix.accounts.iter_mut() {
         if a.pubkey == hourly {
@@ -61,7 +81,10 @@ fn open_short(h: &mut Harness, t0: i64, now: i64, with_marker: bool) -> litesvm:
 fn short_rounds_need_the_admins_marker() {
     let mut h = setup();
     h.with_sol_asset();
-    assert_err_code(open_short(&mut h, T0, T0 + 5, false), code(StrikeError::RoundLengthNotAllowed));
+    assert_err_code(
+        open_short(&mut h, T0, T0 + 5, false),
+        code(StrikeError::RoundLengthNotAllowed),
+    );
     let (mallory, _) = h.new_user(0);
     assert!(enable(&mut h, &mallory).is_err());
 }
@@ -98,7 +121,8 @@ fn a_short_round_runs_beside_the_hourly_one_and_settles() {
             a.pubkey = short.pm_market;
         }
     }
-    h.send(&[compute_budget_ix(400_000), ix], &[&keeper]).unwrap();
+    h.send(&[compute_budget_ix(400_000), ix], &[&keeper])
+        .unwrap();
     let short: strike::Round = h.account(&short_round_pda(T0));
     assert_eq!(short.outcome, strike::OUTCOME_UP);
     let hourly: strike::Round = h.account(&round_pda(&SOL_FEED, T0));

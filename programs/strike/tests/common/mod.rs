@@ -46,15 +46,26 @@ pub fn setup() -> Harness {
     let mut svm = LiteSVM::new();
     svm.add_program(
         strike::id(),
-        include_bytes!(concat!(env!("CARGO_MANIFEST_DIR"), "/../../target/deploy/strike.so")),
+        include_bytes!(concat!(
+            env!("CARGO_MANIFEST_DIR"),
+            "/../../target/deploy/strike.so"
+        )),
     )
     .unwrap();
-    svm.add_program(PM_AMM_ID, include_bytes!("../fixtures/pm_amm.so")).unwrap();
-    svm.add_program(METAPLEX_ID, include_bytes!("../fixtures/mpl_token_metadata.so")).unwrap();
+    svm.add_program(PM_AMM_ID, include_bytes!("../fixtures/pm_amm.so"))
+        .unwrap();
+    svm.add_program(
+        METAPLEX_ID,
+        include_bytes!("../fixtures/mpl_token_metadata.so"),
+    )
+    .unwrap();
 
     let admin = Keypair::new();
     svm.airdrop(&admin.pubkey(), 100_000_000_000).unwrap();
-    let usdc_mint = CreateMint::new(&mut svm, &admin).decimals(6).send().unwrap();
+    let usdc_mint = CreateMint::new(&mut svm, &admin)
+        .decimals(6)
+        .send()
+        .unwrap();
     let treasury = treasury_pda();
 
     Harness {
@@ -103,13 +114,19 @@ impl Harness {
 
     pub fn mint_usdc(&mut self, to: &Pubkey, amount: u64) {
         let admin = self.admin.insecure_clone();
-        MintTo::new(&mut self.svm, &admin, &self.usdc_mint, to, amount).send().unwrap();
+        MintTo::new(&mut self.svm, &admin, &self.usdc_mint, to, amount)
+            .send()
+            .unwrap();
     }
 
     pub fn init_config_ix(&self, admin: &Pubkey, seed_usdc: u64, round_secs: i64) -> Instruction {
         Instruction::new_with_bytes(
             strike::id(),
-            &strike::instruction::InitializeConfig { seed_usdc, round_secs }.data(),
+            &strike::instruction::InitializeConfig {
+                seed_usdc,
+                round_secs,
+            }
+            .data(),
             strike::accounts::InitializeConfig {
                 admin: *admin,
                 config: self.config,
@@ -140,7 +157,11 @@ impl Harness {
         sym[..symbol.len()].copy_from_slice(symbol.as_bytes());
         Instruction::new_with_bytes(
             strike::id(),
-            &strike::instruction::AddAsset { feed_id, symbol: sym }.data(),
+            &strike::instruction::AddAsset {
+                feed_id,
+                symbol: sym,
+            }
+            .data(),
             strike::accounts::AddAsset {
                 admin: *admin,
                 config: self.config,
@@ -151,12 +172,21 @@ impl Harness {
         )
     }
 
-    pub fn set_asset_active_ix(&self, admin: &Pubkey, feed_id: [u8; 32], active: bool) -> Instruction {
+    pub fn set_asset_active_ix(
+        &self,
+        admin: &Pubkey,
+        feed_id: [u8; 32],
+        active: bool,
+    ) -> Instruction {
         Instruction::new_with_bytes(
             strike::id(),
             &strike::instruction::SetAssetActive { active }.data(),
-            strike::accounts::SetAssetActive { admin: *admin, config: self.config, asset: asset_pda(&feed_id) }
-                .to_account_metas(None),
+            strike::accounts::SetAssetActive {
+                admin: *admin,
+                config: self.config,
+                asset: asset_pda(&feed_id),
+            }
+            .to_account_metas(None),
         )
     }
 
@@ -164,11 +194,20 @@ impl Harness {
         Instruction::new_with_bytes(
             strike::id(),
             &strike::instruction::UpdateConfig { seed_usdc }.data(),
-            strike::accounts::UpdateConfig { admin: *admin, config: self.config }.to_account_metas(None),
+            strike::accounts::UpdateConfig {
+                admin: *admin,
+                config: self.config,
+            }
+            .to_account_metas(None),
         )
     }
 
-    pub fn withdraw_treasury_ix(&self, admin: &Pubkey, destination: &Pubkey, amount: u64) -> Instruction {
+    pub fn withdraw_treasury_ix(
+        &self,
+        admin: &Pubkey,
+        destination: &Pubkey,
+        amount: u64,
+    ) -> Instruction {
         Instruction::new_with_bytes(
             strike::id(),
             &strike::instruction::WithdrawTreasury { amount }.data(),
@@ -209,7 +248,11 @@ pub fn code(e: strike::error::StrikeError) -> u32 {
 }
 
 pub fn round_pda(feed_id: &[u8; 32], t0: i64) -> Pubkey {
-    Pubkey::find_program_address(&[strike::ROUND_SEED, feed_id, &t0.to_le_bytes()], &strike::id()).0
+    Pubkey::find_program_address(
+        &[strike::ROUND_SEED, feed_id, &t0.to_le_bytes()],
+        &strike::id(),
+    )
+    .0
 }
 
 pub struct PmAccounts {
@@ -238,16 +281,29 @@ pub fn pm_accounts_salted(feed_id: &[u8; 32], t0: i64, salt: u64) -> PmAccounts 
         yes_mint,
         no_mint,
         vault: pda(&[b"vault", market.as_ref()], &PM_AMM_ID),
-        yes_metadata: pda(&[b"metadata", METAPLEX_ID.as_ref(), yes_mint.as_ref()], &METAPLEX_ID),
-        no_metadata: pda(&[b"metadata", METAPLEX_ID.as_ref(), no_mint.as_ref()], &METAPLEX_ID),
-        lp_position: pda(&[b"lp", market.as_ref(), treasury_pda().as_ref()], &PM_AMM_ID),
+        yes_metadata: pda(
+            &[b"metadata", METAPLEX_ID.as_ref(), yes_mint.as_ref()],
+            &METAPLEX_ID,
+        ),
+        no_metadata: pda(
+            &[b"metadata", METAPLEX_ID.as_ref(), no_mint.as_ref()],
+            &METAPLEX_ID,
+        ),
+        lp_position: pda(
+            &[b"lp", market.as_ref(), treasury_pda().as_ref()],
+            &PM_AMM_ID,
+        ),
     }
 }
 
 pub fn compute_budget_ix(units: u32) -> Instruction {
     let mut data = vec![2u8];
     data.extend_from_slice(&units.to_le_bytes());
-    Instruction::new_with_bytes(anchor_lang::pubkey!("ComputeBudget111111111111111111111111111111"), &data, vec![])
+    Instruction::new_with_bytes(
+        anchor_lang::pubkey!("ComputeBudget111111111111111111111111111111"),
+        &data,
+        vec![],
+    )
 }
 
 impl Harness {
@@ -267,10 +323,16 @@ impl Harness {
         prev_publish_time: i64,
         full: bool,
     ) -> Pubkey {
-        use pyth_solana_receiver_sdk::price_update::{PriceFeedMessage, PriceUpdateV2, VerificationLevel};
+        use pyth_solana_receiver_sdk::price_update::{
+            PriceFeedMessage, PriceUpdateV2, VerificationLevel,
+        };
         let update = PriceUpdateV2 {
             write_authority: Pubkey::new_unique(),
-            verification_level: if full { VerificationLevel::Full } else { VerificationLevel::Partial { num_signatures: 5 } },
+            verification_level: if full {
+                VerificationLevel::Full
+            } else {
+                VerificationLevel::Partial { num_signatures: 5 }
+            },
             price_message: PriceFeedMessage {
                 feed_id,
                 price,
@@ -290,7 +352,13 @@ impl Harness {
         self.svm
             .set_account(
                 address,
-                solana_account::Account { lamports, data, owner: RECEIVER_ID, executable: false, rent_epoch: 0 },
+                solana_account::Account {
+                    lamports,
+                    data,
+                    owner: RECEIVER_ID,
+                    executable: false,
+                    rent_epoch: 0,
+                },
             )
             .unwrap();
         address
@@ -304,15 +372,34 @@ impl Harness {
         self.send(&[ix], &[&admin]).unwrap();
     }
 
-    pub fn open_round_ix(&self, payer: &Pubkey, feed_id: [u8; 32], t0: i64, price_update: Pubkey) -> Instruction {
+    pub fn open_round_ix(
+        &self,
+        payer: &Pubkey,
+        feed_id: [u8; 32],
+        t0: i64,
+        price_update: Pubkey,
+    ) -> Instruction {
         self.open_round_ix_salted(payer, feed_id, t0, price_update, 0)
     }
 
-    pub fn open_round_ix_salted(&self, payer: &Pubkey, feed_id: [u8; 32], t0: i64, price_update: Pubkey, salt: u64) -> Instruction {
+    pub fn open_round_ix_salted(
+        &self,
+        payer: &Pubkey,
+        feed_id: [u8; 32],
+        t0: i64,
+        price_update: Pubkey,
+        salt: u64,
+    ) -> Instruction {
         let pm = pm_accounts_salted(&feed_id, t0, salt);
         Instruction::new_with_bytes(
             strike::id(),
-            &strike::instruction::OpenRound { t0, salt, round_secs: ROUND_SECS, kind: strike::KIND_DIRECTION }.data(),
+            &strike::instruction::OpenRound {
+                t0,
+                salt,
+                round_secs: ROUND_SECS,
+                kind: strike::KIND_DIRECTION,
+            }
+            .data(),
             strike::accounts::OpenRound {
                 payer: *payer,
                 config: self.config,
@@ -356,7 +443,10 @@ impl Harness {
     pub fn settle_round_ix(&self, feed_id: [u8; 32], t0: i64, price_update: Pubkey) -> Instruction {
         Instruction::new_with_bytes(
             strike::id(),
-            &strike::instruction::SettleRound { kind: strike::KIND_DIRECTION }.data(),
+            &strike::instruction::SettleRound {
+                kind: strike::KIND_DIRECTION,
+            }
+            .data(),
             strike::accounts::SettleRound {
                 config: self.config,
                 round: round_pda(&feed_id, t0),
@@ -382,7 +472,8 @@ impl Harness {
 
 // ---------- trading and recycling ----------
 
-pub const PROTOCOL_DAO: Pubkey = anchor_lang::pubkey!("4qXyczAr5DuBVaHUwmZT5Xt6hgQ6RwqBYcFGtrv8QEph");
+pub const PROTOCOL_DAO: Pubkey =
+    anchor_lang::pubkey!("4qXyczAr5DuBVaHUwmZT5Xt6hgQ6RwqBYcFGtrv8QEph");
 
 pub fn ata(owner: &Pubkey, mint: &Pubkey) -> Pubkey {
     get_associated_token_address(owner, mint)
@@ -419,7 +510,11 @@ impl Harness {
             Instruction::new_with_bytes(
                 PM_AMM_ID,
                 &strike::pm_amm::client::args::Swap {
-                    direction: if up { SwapDirection::UsdcToYes } else { SwapDirection::UsdcToNo },
+                    direction: if up {
+                        SwapDirection::UsdcToYes
+                    } else {
+                        SwapDirection::UsdcToNo
+                    },
                     amount_in: usdc,
                     min_output: 1,
                 }
@@ -468,7 +563,12 @@ impl Harness {
         self.send(&[ix], &[user])
     }
 
-    pub fn recycle_round_ixs(&self, payer: &Pubkey, feed_id: [u8; 32], t0: i64) -> Vec<Instruction> {
+    pub fn recycle_round_ixs(
+        &self,
+        payer: &Pubkey,
+        feed_id: [u8; 32],
+        t0: i64,
+    ) -> Vec<Instruction> {
         let pm = pm_accounts(&feed_id, t0);
         vec![
             compute_budget_ix(400_000),
@@ -476,7 +576,10 @@ impl Harness {
             create_ata_idempotent_ix(payer, &self.treasury, &pm.no_mint),
             Instruction::new_with_bytes(
                 strike::id(),
-                &strike::instruction::RecycleRound { kind: strike::KIND_DIRECTION }.data(),
+                &strike::instruction::RecycleRound {
+                    kind: strike::KIND_DIRECTION,
+                }
+                .data(),
                 strike::accounts::RecycleRound {
                     config: self.config,
                     round: round_pda(&feed_id, t0),

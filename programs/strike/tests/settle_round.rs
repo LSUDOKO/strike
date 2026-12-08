@@ -27,7 +27,8 @@ fn settled_side(h: &Harness) -> (u8, u8) {
 #[test]
 fn settle_up_when_price_rises() {
     let mut h = opened();
-    h.settle_round(T0, END + 3, STRIKE + 1, -8).unwrap_or_else(|e| panic!("{:#?}", e.meta.logs));
+    h.settle_round(T0, END + 3, STRIKE + 1, -8)
+        .unwrap_or_else(|e| panic!("{:#?}", e.meta.logs));
     assert_eq!(settled_side(&h), (strike::OUTCOME_UP, 1));
 }
 
@@ -52,13 +53,23 @@ fn settle_normalises_exponents() {
     h.settle_round(T0, END + 3, STRIKE * 100 + 1, -10).unwrap();
     assert_eq!(settled_side(&h).0, strike::OUTCOME_UP);
     let round: Round = h.account(&round_pda(&SOL_FEED, T0));
-    assert_eq!((round.settle_price, round.settle_expo, round.settle_publish_time), (STRIKE * 100 + 1, -10, END));
+    assert_eq!(
+        (
+            round.settle_price,
+            round.settle_expo,
+            round.settle_publish_time
+        ),
+        (STRIKE * 100 + 1, -10, END)
+    );
 }
 
 #[test]
 fn settle_before_end_fails() {
     let mut h = opened();
-    assert_err_code(h.settle_round(T0, END - 1, STRIKE + 1, -8), code(StrikeError::RoundNotEnded));
+    assert_err_code(
+        h.settle_round(T0, END - 1, STRIKE + 1, -8),
+        code(StrikeError::RoundNotEnded),
+    );
 }
 
 #[test]
@@ -85,7 +96,10 @@ fn settle_with_wrong_feed_fails() {
 fn settle_twice_fails() {
     let mut h = opened();
     h.settle_round(T0, END + 3, STRIKE + 1, -8).unwrap();
-    assert_err_code(h.settle_round(T0, END + 4, STRIKE - 1, -8), code(StrikeError::AlreadySettled));
+    assert_err_code(
+        h.settle_round(T0, END + 4, STRIKE - 1, -8),
+        code(StrikeError::AlreadySettled),
+    );
 }
 
 #[test]

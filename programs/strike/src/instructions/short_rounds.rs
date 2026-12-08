@@ -23,7 +23,10 @@ pub struct EnableShortRounds<'info> {
 
 /// Lets anyone open 15-minute rounds for the asset, beside its regular ones.
 pub fn handle_enable_short_rounds(ctx: Context<EnableShortRounds>) -> Result<()> {
-    ctx.accounts.short_series.set_inner(ShortSeries { feed_id: ctx.accounts.asset.feed_id, bump: ctx.bumps.short_series });
+    ctx.accounts.short_series.set_inner(ShortSeries {
+        feed_id: ctx.accounts.asset.feed_id,
+        bump: ctx.bumps.short_series,
+    });
     Ok(())
 }
 
@@ -63,7 +66,10 @@ pub struct EnableVolRounds<'info> {
 
 /// Lets anyone open an hourly volatility round for the asset, beside its directional one.
 pub fn handle_enable_vol_rounds(ctx: Context<EnableVolRounds>) -> Result<()> {
-    ctx.accounts.vol_series.set_inner(VolSeries { feed_id: ctx.accounts.asset.feed_id, bump: ctx.bumps.vol_series });
+    ctx.accounts.vol_series.set_inner(VolSeries {
+        feed_id: ctx.accounts.asset.feed_id,
+        bump: ctx.bumps.vol_series,
+    });
     Ok(())
 }
 

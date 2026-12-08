@@ -74,3 +74,32 @@ pub struct Round {
     pub status: u8,
     pub bump: u8,
 }
+
+/// A round at a price level someone picked, at `["level", feed_id, end_ts_le, offset_bps_le]`.
+/// YES (Up) pays if the close is above `strike_price`; NO (Down) pays at or below it. Anyone can open
+/// one for an hour boundary up to a day ahead; the level is the spot at opening times `1 + offset`.
+#[account]
+#[derive(InitSpace)]
+pub struct LevelRound {
+    pub feed_id: [u8; 32],
+    pub opened_at: i64,
+    pub end_ts: i64,
+    /// Level relative to the spot at opening, in basis points (a multiple of `LEVEL_STEP_BPS`).
+    pub offset_bps: i16,
+    /// The pm-AMM market this round trades on. Its authority is the treasury PDA.
+    pub pm_market: Pubkey,
+    pub market_id: u64,
+    /// The level: spot at opening times `1 + offset`.
+    pub strike_price: i64,
+    pub strike_expo: i32,
+    /// Publish time of the spot price the level was taken from.
+    pub strike_publish_time: i64,
+    pub settle_price: i64,
+    pub settle_expo: i32,
+    pub settle_publish_time: i64,
+    pub outcome: u8,
+    pub status: u8,
+    /// Who opened it (and repaid the treasury's rent).
+    pub opener: Pubkey,
+    pub bump: u8,
+}

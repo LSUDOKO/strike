@@ -68,3 +68,28 @@ pub fn round_len_seed(round_secs: i64) -> &'static [u8] {
         &[]
     }
 }
+
+#[constant]
+pub const LEVEL_SEED: &[u8] = b"level";
+
+/// Level rounds sit on a 0.25% grid around the spot at opening.
+#[constant]
+pub const LEVEL_STEP_BPS: i16 = 25;
+#[constant]
+pub const LEVEL_MAX_OFFSET_BPS: i16 = 2_000;
+
+/// Furthest end a level round may have: one day ahead.
+#[constant]
+pub const LEVEL_MAX_SECS: i64 = 86_400;
+
+/// A level round must open at its fair price, never a clamped one (that would hand the seed to the
+/// first trader), so the fair price must sit inside this band. Opens near its edges measured about
+/// 930K compute units in tests, under the 1.4M limit.
+#[constant]
+pub const LEVEL_BPS_MIN: u16 = 500;
+#[constant]
+pub const LEVEL_BPS_MAX: u16 = 9_500;
+
+/// Level opens leave the treasury this many seeds, so user-opened rounds never starve the keeper's.
+#[constant]
+pub const LEVEL_RESERVE_SEEDS: u64 = 12;

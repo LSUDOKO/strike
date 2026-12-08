@@ -14,7 +14,16 @@ fn vol_series_pda() -> Pubkey {
 }
 
 fn vol_round_pda(t0: i64) -> Pubkey {
-    Pubkey::find_program_address(&[strike::ROUND_SEED, &SOL_FEED, &t0.to_le_bytes(), &[strike::KIND_VOLATILITY]], &strike::id()).0
+    Pubkey::find_program_address(
+        &[
+            strike::ROUND_SEED,
+            &SOL_FEED,
+            &t0.to_le_bytes(),
+            &[strike::KIND_VOLATILITY],
+        ],
+        &strike::id(),
+    )
+    .0
 }
 
 fn enable(h: &mut Harness, who: &solana_keypair::Keypair) -> litesvm::types::TransactionResult {
@@ -39,7 +48,13 @@ fn open_vol(h: &mut Harness, t0: i64, with_marker: bool) -> litesvm::types::Tran
     let update = h.write_price_update(SOL_FEED, STRIKE, -8, t0, t0 - 1, true);
     let (keeper, _) = h.new_user(0);
     let mut ix = h.open_round_ix_salted(&keeper.pubkey(), SOL_FEED, t0, update, SALT);
-    ix.data = strike::instruction::OpenRound { t0, salt: SALT, round_secs: ROUND_SECS, kind: strike::KIND_VOLATILITY }.data();
+    ix.data = strike::instruction::OpenRound {
+        t0,
+        salt: SALT,
+        round_secs: ROUND_SECS,
+        kind: strike::KIND_VOLATILITY,
+    }
+    .data();
     let directional = round_pda(&SOL_FEED, t0);
     for a in ix.accounts.iter_mut() {
         if a.pubkey == directional {
@@ -79,7 +94,10 @@ fn settle_vol(h: &mut Harness, t0: i64, price: i64, kind: u8) -> litesvm::types:
 fn volatility_rounds_need_the_admins_marker() {
     let mut h = setup();
     h.with_sol_asset();
-    assert_err_code(open_vol(&mut h, T0, false), code(StrikeError::KindNotAllowed));
+    assert_err_code(
+        open_vol(&mut h, T0, false),
+        code(StrikeError::KindNotAllowed),
+    );
     let (mallory, _) = h.new_user(0);
     assert!(enable(&mut h, &mallory).is_err());
 }
